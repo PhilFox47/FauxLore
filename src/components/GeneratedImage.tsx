@@ -18,7 +18,7 @@ export function GeneratedImage({
   onRegenerate,
 }: {
   url?: string | null;
-  status?: 'generating' | 'done' | 'failed';
+  status?: 'pending' | 'generating' | 'done' | 'failed';
   alt?: string;
   aspectClass?: string;
   onExpand?: () => void;

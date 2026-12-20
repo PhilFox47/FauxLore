@@ -210,7 +210,7 @@ test("data-reveal and chart compositions never consume background artwork", () =
 
 test("closing tableau follows its editorial mode without cover cards or media inventory", () => {
   const closing = { ...scenes[4], composition: {
-    version: 1, backdrop: "cinematic" as const,
+    version: 1 as const, backdrop: "cinematic" as const,
     direction: { presentation: "cinematic" as const, textSide: "right" as const,
       textPosition: "middle" as const, imageFocus: "left" as const },
     artConcept: "One quiet lamp glows on an empty railway platform",

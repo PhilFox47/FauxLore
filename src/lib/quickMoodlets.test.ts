@@ -8,7 +8,7 @@ test('quick catalogue includes both extreme focus modes and distinct relaxation 
   assert.ok(QUICK_MOODLETS.some(m => m.id === 'distracted'));
   assert.ok(QUICK_MOODLETS.some(m => m.id === 'unwinding'));
   assert.ok(QUICK_MOODLETS.some(m => m.id === 'passing-time'));
-  assert.ok(!QUICK_MOODLETS.some(m => m.id === 'normal' || m.id === 'relaxing' || m.id === 'comforting'));
+  assert.ok(!QUICK_MOODLETS.some(m => ['normal', 'relaxing', 'comforting'].includes(m.id)));
   assert.equal(MAX_SESSION_MOODLETS, 4);
 });
 

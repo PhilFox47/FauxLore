@@ -5,9 +5,10 @@ import { stageWrappedVisualSequence, wrappedVisualContinuityBrief, sourceStyleWi
 import { buildWrappedSceneArtPrompt, buildWrappedClosingTableauPrompt } from "./wrappedSceneArt";
 import { buildWrappedCoverPrompt } from "../../server/services/wrappedCovers";
 import type { StoryScene } from "./storyDiscovery";
+type FixtureScene = StoryScene & { evidenceIds: string[] };
 
 const opening = (id: string,kind: StoryScene["kind"], title: string,body: string,
-  sceneConcept: string, action: string, castMode: "environment"|"self" = "environment"): StoryScene => ({
+  sceneConcept: string, action: string, castMode: "environment"|"self" = "environment"): FixtureScene => ({
   id,kind,eyebrow:"APRIL",title,body,evidenceIds:[],
   composition:{
     version:1,backdrop:"cinematic",
@@ -26,7 +27,7 @@ const opening = (id: string,kind: StoryScene["kind"], title: string,body: string
   },
 });
 
-const april: StoryScene[] = [
+const april: FixtureScene[] = [
   opening("wrapped-0","opening","Watching the empty end of the corridor",
     "April arrived late and the story gathered weight.","A corridor catches a beam of light",
     "Carefully balance small objects on a cluttered wooden table","self"),
@@ -109,7 +110,7 @@ test("a cover and closing image inherit the SAME series-wide motif context",()=>
 });
 
 test("older stories without visual plan get valid safe fallback rather than Phil's generic tabletop portrait",()=>{
-  const old:StoryScene[]=[
+  const old:FixtureScene[]=[
     {id:"wrapped-0",kind:"opening",eyebrow:"OPEN",title:"April",body:"Quiet start",evidenceIds:[]},
     {id:"wrapped-1",kind:"location",eyebrow:"TRAIN",title:"A train through the night",
       body:"Two series on the train",evidenceIds:[]},

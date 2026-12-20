@@ -102,8 +102,8 @@ test("social interactions and non-observing participants are allowed when releva
 });
 
 test("issue-wide variety keeps at most two reflective owner portraits and different neighboring cameras", () => {
-  const make = (n: number): StoryScene => ({
-    id: "wrapped-" + n, kind: n === 0 ? "opening" : n === 4 ? "closing" : "spotlight",
+  const make = (n: number): StoryScene & { evidenceIds: string[] } => ({
+    evidenceIds: [], id: "wrapped-" + n, kind: n === 0 ? "opening" : n === 4 ? "closing" : "spotlight",
     eyebrow: "SCENE", title: "Moment " + n, body: "Meaningful media detail",
     composition: { version: 1, backdrop: "cinematic", direction, elements: [],
       visualPlan: {

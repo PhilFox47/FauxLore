@@ -24,7 +24,7 @@ const args = { timeframe: 'week' as const, timeId: '2026-W43', logs, history: lo
 
 test('every distinct monthly Journal Thought remains eligible for verified scenes', () => {
   const many = Array.from({length: 30}, (_,index) => ({
-    ...log('thought-'+index,'book','2026-10-'+String(index%28+1).padStart(2,'0')+'T12:00:00Z', '', 'Home'),
+    ...log('thought-'+index,'book','2026-10-'+String(index%28+1).padStart(2,'0')+'T12:00:00Z', 1, '', 'Home'),
     thoughts:'A distinct personal reflection number '+index,
     sessionImpact:5,
   }));
