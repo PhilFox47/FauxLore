@@ -4,7 +4,7 @@ import type { MediaItem, ProgressLog, Settings } from '../types/schema';
 import type { StructuredRecap, EditorialPlan } from '../services/recapAi';
 import type { GeneratedAchievement } from './generatedAchievements';
 import type { DynamicSceneComposition } from './dynamicScenes';
-import type { EditorialJob, VerifiedAnalytic } from './wrappedEditorial';
+import { MAX_SCENES, type EditorialJob, type VerifiedAnalytic } from './wrappedEditorial';
 import type { WrappedFinaleMode } from './wrappedFinale';
 
 export type StoryPeriod = 'week' | 'month' | 'year';
@@ -67,7 +67,6 @@ export interface StoryInput {
   achievements: GeneratedAchievement[];
 }
 
-const periodLimit: Record<StoryPeriod, number> = { week: 6, month: 9, year: 14 };
 const minMeaningfulWords = (text: string) => text.trim().split(/\s+/).length;
 
 function periodBounds(date: Date, kind: StoryPeriod) {
@@ -338,7 +337,7 @@ export function buildStoryScenes(input: StoryInput): StoryScene[] {
 
   // Selection: editorial scenes always get room; fill the remaining seats
   // with highest-quality *different kinds* of grounded discovery.
-  const max = periodLimit[timeframe];
+  const max = MAX_SCENES[timeframe];
   const chosen: StoryScene[] = [opener];
   const taken = new Set<string>();
   const kinds = new Map<StoryKind, number>();

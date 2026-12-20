@@ -70,7 +70,7 @@ function parseJsonLoose(text: string): any {
 }
 
 /** Coerces whatever the model returned into a complete, renderable recap. */
-export function normalizeRecap(raw: any, fallbackText = ''): StructuredRecap {
+export function normalizeRecap(raw: any, fallbackText = '', annual = false): StructuredRecap {
   const chapters: RecapChapter[] = Array.isArray(raw?.chapters)
     ? raw.chapters
         .map((c: any) => ({ heading: clean(c?.heading), body: clean(c?.body ?? c?.text) }))
@@ -87,7 +87,7 @@ export function normalizeRecap(raw: any, fallbackText = ''): StructuredRecap {
     ? raw.awards
         .map((a: any) => ({ award: clean(a?.award ?? a?.name), title: clean(a?.title ?? a?.media), reason: clean(a?.reason) }))
         .filter((a: RecapAward) => a.award && a.title)
-        .slice(0, 3)
+        .slice(0, annual ? 6 : 3)
     : [];
 
   const captionsRaw = raw?.captions || {};
@@ -130,10 +130,10 @@ export interface EditorialPlan {
   angles: EditorialAngle[];
 }
 
-export function normalizeEditorialPlan(value: any): EditorialPlan {
+export function normalizeEditorialPlan(value: any, annual = false): EditorialPlan {
   const text = (v: unknown, max: number) => typeof v === 'string' ? v.trim().slice(0, max) : '';
   const angles: EditorialAngle[] = Array.isArray(value?.angles)
-    ? value.angles.slice(0, 4).map((v: any) => ({
+    ? value.angles.slice(0, annual ? 16 : 4).map((v: any) => ({
       thesis: text(v?.thesis, 400),
       evidence: text(v?.evidence, 700),
       twist: text(v?.twist, 500),
@@ -159,6 +159,7 @@ export async function planRecapEditorial(args: {
     "SOURCE PRIORITY: Journal Thoughts are deliberately authored PERSONAL REFLECTIONS. Their reactions, interpretations and feelings are meaningful editorial evidence. Impact, Moodlets and reviews provide further context. Session Notes are ORGANIZATIONAL reminders (issue/chapter numbers, which characters fought, who joined). Notes are NOT a personal review and should almost never be the reason to choose an angle. Use one only to identify context for an angle established elsewhere.",
     "PERSONAL RESONANCE IS NOT ENGAGEMENT VOLUME. Read journal reflections and qualitative salience before the ranked Master Pages. Give a short 5/5-impact title with Moving/Thought-Provoking Moodlets real consideration even when a time-filler dominates. Impact rates significance, enjoyment rates immediate pleasure; they can diverge. Unrated is unknown. Don't force equal attention.",
     "FauxLore tracks ALL entertainment media. Many titles, genres and formats in one period are the user's normal baseline, not exceptional switching, indecision or chaos. Never select 'so many different worlds/genres' as an editorial angle without quantitative personal-baseline evidence of an exceptional change. A busy media mix can coexist with an unusually strong focus on one medium.",
+    args.timeframe === 'year' ? "Review every active quarter. Rank 12-16 distinct candidate arguments for a rich year, fewer for sparse evidence. Seek returns, changes in taste, emotional surprises and connections months apart." :
     "Privately consider at least six possible angles. Reject obvious milestones, numerical recaps, easy jokes and themes already exhausted by earlier columns. Choose 2-4 genuinely distinct insights; allow just one if evidence is weak. A trivial detail with a brilliant interpretation beats a record with nothing to say.",
     "A soft underlying curiosity can make an issue coherent, but do not force every chapter to explain the same grand metaphor, satisfy a screenplay theme or repeat an overarching concept. Each angle should have its own comic impulse and independent subject.",
     "MONTHLY EDITORIAL COVERAGE: The evidence includes calendar days 1-10, 11-20 and 21-end, including each phase's meaningful logged activity. Review ALL substantive phases before selecting angles. If more than one phase has substantial logged progress, a month issue needs supported insights from at least two distinct parts of the month, not 3 angles all taken from the last week. A month is NOT a longer weekly. Synthesize the full period, but never pad the story with an empty phase or claim uniform activity when it was genuinely concentrated late.",
@@ -185,13 +186,13 @@ export async function planRecapEditorial(args: {
   const data = await response.json();
   const reply = data.choices?.[0]?.message?.content;
   if (typeof reply !== 'string') throw new Error('Editorial planner returned no text.');
-  return normalizeEditorialPlan(parseJsonLoose(reply));
+  return normalizeEditorialPlan(parseJsonLoose(reply), args.timeframe === 'year');
 }
 
 const CHAPTER_BRIEF: Record<string, string> = {
   week: 'Normally 2-4 different angles; occasionally one sharp argument is enough. No padding.',
   month: 'Normally 2-4 independent opinions connected by a red thread. No month-by-month account.',
-  year: 'Normally 2-4 substantial observations about the whole year. This is not a chronology of every month.',
+  year: 'For a rich year select 7-10 substantial chapters (roughly 2000-3500 words total) from the candidates. Connect distant months and represent active quarters. Open with a strong claim and end with a fresh payoff. Shorten for sparse years.',
 };
 
 /**
@@ -226,6 +227,7 @@ export async function generateStructuredRecap(args: {
     "PREVIOUS RECAPS ARE AN ANTI-REPETITION LIST. A callback needs fresh insight or a new joke. Do not keep discussing an old theme simply to show continuity. In particular, recurring commentary about 'switching so much' is stale and unearned.",
     "SPOKEN RHYTHM: No default chapter shape, standard paragraph length, obligatory final punchline or elegant miniature-essay arc. A claim can be delivered by an abrupt rude sentence, a chaotic rant or an annoyed interruption. Let natural character timing determine length; do not perform word-count theatre.",
     persona === 'dungeon-system' ? DUNGEON_SPEECH_DIRECTION : '',
+    timeframe === 'year' ? "For a rich year give 4-6 original awards tied to exact titles. Use fewer when unsupported. Avoid recycling chapter jokes." :
     "AWARDS are OPTIONAL: zero to two, always tied to an exact media title, and only if the award adds a NEW angle rather than repeating a chapter. Same for the optional ROAST: empty string is better than recycling a punchline. A separate dungeon achievement narrator also runs after this column.",
     "CAPTIONS go under charts: one independent observation about the indicated dimension; never repeat prose or invent numbers. Omit when unsupported.",
     "FINISHED means explicitly present in MEDIA COMPLETED. Caught Up means all currently released material consumed. On Hold is a pause, usually waiting for more content but sometimes a voluntary break with a clear intention to return; never assume laziness or abandonment. Dropped can be a manual decision OR automatic inactivity cleanup (50 days), without cause recorded. Never assign deliberate intent, dislike or permanent abandonment from Dropped alone. Respect actual period dates and avoid unearned story spoilers.",
@@ -237,6 +239,7 @@ export async function generateStructuredRecap(args: {
 
   const outline = editorialPlan?.angles?.length
     ? 'EDITORIAL SELECTION. USE THESE DISTINCT IDEAS, BUT WRITE FRESH PROSE, NOT A RESTATEMENT OF THE OUTLINE:\n' + JSON.stringify(editorialPlan, null, 2) + '\n\n'
+    : timeframe === 'year' ? 'Select your own annual arguments across the recorded quarters.\n'
     : 'Editorial planner unavailable. Privately select 2-4 distinct, non-obvious arguments before writing. Connect them with a thread but avoid repeating the main event.\n\n';
 
   const res = await apiFetch('/api/nano-gpt/chat/completions', {
@@ -278,14 +281,14 @@ export async function generateStructuredRecap(args: {
     // second editorial review rather than bypassing the quality pass.
     parsed = {};
   }
-  const draft = normalizeRecap(parsed, content);
+  const draft = normalizeRecap(parsed, content, timeframe === 'year');
   if (!draft.summary) throw new Error('The AI failed to generate a narrative summary.');
   // Independent model pass: critique and REWRITE the interpretation,
   // not another keyword filter or a second layer of raw fact recitation.
   const reviewed = await reviewRecapEditorial({
     apiKey, model, persona, timeframe, intervalLabel, context, draft,
   });
-  const recap = normalizeRecap(reviewed);
+  const recap = normalizeRecap(reviewed, '', timeframe === 'year');
   if (!recap.summary) throw new Error('Editorial reviewer did not return readable chapters.');
   // Pull quotes are purely presentation metadata; don't allow a stale quote
   // from the first draft to be presented as something the final author said.

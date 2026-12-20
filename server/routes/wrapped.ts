@@ -6,7 +6,7 @@ import type { ServerContext } from "../context";
 import { normalizeDynamicScene } from "../../src/lib/dynamicScenes";
 import { finaleModes } from "../../src/lib/wrappedFinale";
 import { selectWrappedEditorialMemory } from "../../src/lib/wrappedEditorialMemory";
-import { MAX_DATA_SLIDES, isDataLayout, isStrongSceneData, isStrongVerifiedAnalytic, normalizeEditorialJob, normalizeVerifiedAnalytic } from "../../src/lib/wrappedEditorial";
+import { MAX_SCENES, MAX_DATA_SLIDES, isDataLayout, isStrongSceneData, isStrongVerifiedAnalytic, normalizeEditorialJob, normalizeVerifiedAnalytic } from "../../src/lib/wrappedEditorial";
 import type { StoryPeriod } from "../../src/lib/storyDiscovery";
 
 const validPeriod = (timeframe: unknown, timeId: unknown): timeframe is "week" | "month" | "year" =>
@@ -64,7 +64,7 @@ function cleanArtwork(value: any): any {
 
 export function validateStory(raw: any, timeframe?: StoryPeriod): any {
   if (!isObject(raw) || raw.version !== 2 || !string(raw.title, 180) || !string(raw.dek, 500) ||
-    !Array.isArray(raw.scenes) || raw.scenes.length < 3 || raw.scenes.length > 14) {
+    !Array.isArray(raw.scenes) || raw.scenes.length < 3 || raw.scenes.length > MAX_SCENES[timeframe || "year"]) {
     throw new Error("Invalid Wrapped story");
   }
   if (raw.scenes[0]?.kind !== "opening" || raw.scenes.at(-1)?.kind !== "closing") {
@@ -258,7 +258,7 @@ export function registerWrappedRoutes(app: Express, ctx: ServerContext) {
       const { generatedAt, visualRevision, compositions } = req.body || {};
       if (!string(generatedAt, 80) || !Number.isInteger(visualRevision) ||
         visualRevision < 0 || visualRevision > 1000000 ||
-        !Array.isArray(compositions) || compositions.length < 1 || compositions.length > 14) {
+        !Array.isArray(compositions) || compositions.length < 1 || compositions.length > MAX_SCENES[timeframe]) {
         return res.status(400).json({ error: "Invalid visual reroll request" });
       }
       const seen = new Set<string>();
@@ -395,8 +395,6 @@ export function registerWrappedRoutes(app: Express, ctx: ServerContext) {
         } catch { /* Older clients and invalid zones fall back to UTC. */ }
       }
       const cleaned = validateStory(story, timeframe);
-      const allowedMax = timeframe === "week" ? 6 : timeframe === "month" ? 9 : 14;
-      if (cleaned.scenes.length > allowedMax) return res.status(400).json({ error: "Too many scenes" });
       const saved = db.transaction(() => {
         // A stale async response must NOT override a newer generation.
         const pending = db.prepare("SELECT requestId FROM wrapped_requests WHERE userId=? AND timeframe=? AND timeId=?")

@@ -48,7 +48,7 @@ test('weak 16-point game shift fails chart gating; major book and audiobook shif
   assert.equal(isSignificantFormatShift(.44, .30), false);
   assert.equal(isSignificantTasteGap(5, 4.5), false);
   assert.equal(isSignificantTasteGap(5, 3.5), true);
-  assert.deepEqual(MAX_DATA_SLIDES, { week: 1, month: 2, year: 3 });
+  assert.deepEqual(MAX_DATA_SLIDES, { week: 1, month: 2, year: 6 });
 });
 
 test('legacy chart numbers cannot sneak a weak game shift into a visual-only reroll', () => {
@@ -130,7 +130,7 @@ test('multiple valid monthly data sources are structurally allowed; independent 
   }));
   const evidence: WrappedEvidence = {
     timeframe: 'month', timeId: '2026-10', bounds: { start: '2026-10-01', end: '2026-10-31' },
-    editorialCalibration: '', media: [], facts: [...chartFacts],
+    editorialCalibration: '', editorialSalience: '', media: [], facts: [...chartFacts],
   };
   const draft = normalizeWrappedStory(story(
     scene('outlier', 'Books rose', ['outlier-Book'], 'infographic', 'bars'),
@@ -146,7 +146,7 @@ test('weekly stories reject two different infographic topics; monthly maximum is
   }));
   const weekly: WrappedEvidence = {
     timeframe: 'week', timeId: '2026-W44', bounds: { start: '2026-10-26', end: '2026-11-01' },
-    editorialCalibration: '', media: [], facts: chartFacts,
+    editorialCalibration: '', editorialSalience: '', media: [], facts: chartFacts,
   };
   const slides = chartFacts.map(f => scene('taste', f.title, [f.id], 'infographic', 'bars'));
   assert.throws(() => normalizeWrappedStory(story(slides[0], slides[1]), weekly, media),

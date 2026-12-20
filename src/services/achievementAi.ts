@@ -1,3 +1,4 @@
+import { MAX_SCENES } from '../lib/wrappedEditorial';
 import { apiFetch } from './db';
 import { getPersonaDescription } from '../lib/personas';
 import { FAUXLORE_BOSS_ATTRIBUTION } from '../lib/fauxLoreMechanics';
@@ -41,7 +42,7 @@ export function buildAchievementPrompt(args: {
     ? [
         'Title: ' + wrapped.title,
         'Core editorial idea: ' + wrapped.dek,
-        ...wrapped.scenes.slice(0, 14).map(scene =>
+        ...wrapped.scenes.slice(0, timeframe === 'year' ? MAX_SCENES.year : 14).map(scene =>
           scene.kind.toUpperCase() + ': ' + scene.title +
           (scene.evidenceIds?.length ? ' [evidence: ' + scene.evidenceIds.join(', ') + ']' : '') +
           ' / ' + scene.body.slice(0, 400),

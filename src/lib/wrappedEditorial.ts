@@ -43,10 +43,12 @@ export function isStrongSceneData(
   return false;
 }
 
+export const MAX_SCENES = { week: 6, month: 9, year: 32 };
+
 export const MAX_DATA_SLIDES: Record<StoryPeriod, number> = {
   week: 1,
   month: 2,
-  year: 3,
+  year: 6,
 };
 
 export function isDataLayout(kind: string, layout?: string, visual?: string): boolean {

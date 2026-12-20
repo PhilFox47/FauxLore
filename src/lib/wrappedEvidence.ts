@@ -1,3 +1,4 @@
+import { annualEvidence, annualExcerpt } from './yearlyRecap';
 import { format, isWithinInterval, parseISO, startOfISOWeek, startOfMonth, startOfYear, endOfISOWeek, endOfMonth, endOfYear, getDaysInMonth, subHours, subWeeks, subMonths, subYears } from 'date-fns';
 import { calculateScaledDelta } from './scaling';
 import { analyzeMediaFocus, focusEditorialCalibration } from './periodFocus';
@@ -114,7 +115,10 @@ export function buildWrappedEvidence(args: {
   }).filter(moment => byId.has(moment.log.mediaId));
   for (const moment of personalMoments) {
     const l = moment.log, m = byId.get(l.mediaId)!;
-    const quote = moment.text.slice(0, 2000);
+    // A bounded verbatim prefix leaves room for journals from every month.
+    const quote = timeframe === 'year'
+      ? annualExcerpt(moment.text, 800).replace(/…$/, '')
+      : moment.text.slice(0, 2000);
     const significance = [
       typeof l.sessionImpact === 'number' ? 'Impact ' + l.sessionImpact + '/5.' : '',
       Array.isArray(l.moodlets) && l.moodlets.length
@@ -434,7 +438,7 @@ export function buildWrappedEvidence(args: {
       evidence: 'In each active ' + (timeframe === 'month' ? 'week' : 'month') + ', the most logged title changed as shown. Do not call these invented psychological eras.',
       beats: beats.slice(0, 16) });
   }
-  return {
+  const result: WrappedEvidence = {
     timeframe, timeId, facts, backgroundNotes,
     ...(monthlyCoverage ? { monthlyCoverage } : {}),
     editorialCalibration: focusEditorialCalibration(focus),
@@ -447,4 +451,5 @@ export function buildWrappedEvidence(args: {
     }).map(m => ({ id: m.id, title: m.title, type: m.mediaType, year: m.year, genres: (m.genres || []).slice(0, 6),
       rating: m.userRating, review: m.userReview?.slice(0, 450) })),
   };
+  return timeframe === 'year' ? annualEvidence(result,logs,media) : result;
 }

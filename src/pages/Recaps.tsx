@@ -1,3 +1,4 @@
+import { annualDeepDive, annualExcerpt } from '../lib/yearlyRecap';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useMediaContext } from '../contexts/MediaContext';
 import { useToast } from '../contexts/ToastContext';
@@ -597,39 +598,46 @@ export function Recaps() {
       });
       const requestId = await DatabaseService.startWrappedGeneration(timeframe, timeId, manualIntentId);
 
-      // Research from actual dated records, not the small curated evidence deck.
-      // Cut ALL sources off at this period's end, including when rerolling old months.
-      const archive = buildWrappedResearchContext({
-        timeframe, timeId,
-        periodStart: currentInterval.start, periodEnd: currentInterval.end,
-        periodLogs: activeLogs, allLogs: validLogs, media: periodMedia, recaps: aiRecaps,
-      });
+      let historicalContext = '';
       let research: { mediaIds: string[]; hypothesis: string } | null = null;
-      try {
-        research = await researchWrappedJourneys({
-          apiKey: settings.nanoGptApiKey || '',
-          model: creativeModel(settings),
-          evidence, context: archive, editorialMemory,
-        });
-      } catch (error) {
-        // The creative director should still work if the optional research pass fails.
-        console.warn('[wrapped-research] Historical research unavailable:', error);
-      }
-      const focusIds = research?.mediaIds?.length
-        ? research.mediaIds
-        : evidence.media.slice(0, 6).map(m => m.id);
+      // Annual evidence already includes the local archive digest. Sending the
+      // complete history again can exceed the model window before generation.
       const peopleContext = await DatabaseService.getImportantPeople()
-        .then(people => importantPeopleNarrativeBrief(activeLogs, people))
-        .catch(error => { console.warn('[recap-people] Private people context unavailable', error); return ''; });
-      const historicalContext = [
-        peopleContext,
-        'ALL CURRENT PERIOD LOGS (unaltered written Thoughts/Notes):\n' + archive.currentLogs,
-        'ALL LOGS OF THE PRECEDING FOUR MONTHS:\n' + archive.recentLogs,
-        'PREVIOUSLY EXPERIENCED MEDIA AND UNIVERSE DIRECTORY:\n' + archive.mediaDirectory,
-        'FIVE PRIOR RECAP STORIES (AI editorial opinions, NOT factual testimony):\n' + archive.previousRecaps,
-        'COMPLETE DATED JOURNEYS OF RESEARCHED MEDIA, INCLUDING RELATED UNIVERSE REFLECTIONS:\n' +
-          buildWrappedJourneyHistory(archive, focusIds),
-      ].join('\n\n');
+          .then(people => importantPeopleNarrativeBrief(activeLogs, people))
+          .catch(error => { console.warn('[recap-people] Private people context unavailable', error); return ''; });
+      if (timeframe === 'year') {
+        evidence.editorialSalience += '\n' + annualExcerpt(peopleContext, 2500);
+      } else {
+        // Research from actual dated records, not the small curated evidence deck.
+        // Cut ALL sources off at this period's end, including when rerolling old months.
+        const archive = buildWrappedResearchContext({
+          timeframe, timeId,
+          periodStart: currentInterval.start, periodEnd: currentInterval.end,
+          periodLogs: activeLogs, allLogs: validLogs, media: periodMedia, recaps: aiRecaps,
+        });
+        try {
+          research = await researchWrappedJourneys({
+            apiKey: settings.nanoGptApiKey || '',
+            model: creativeModel(settings),
+            evidence, context: archive, editorialMemory,
+          });
+        } catch (error) {
+          // The creative director should still work if the optional research pass fails.
+          console.warn('[wrapped-research] Historical research unavailable:', error);
+        }
+        const focusIds = research?.mediaIds?.length
+          ? research.mediaIds
+          : evidence.media.slice(0, 6).map(m => m.id);
+        historicalContext = [
+          peopleContext,
+          'ALL CURRENT PERIOD LOGS (unaltered written Thoughts/Notes):\n' + archive.currentLogs,
+          'ALL LOGS OF THE PRECEDING FOUR MONTHS:\n' + archive.recentLogs,
+          'PREVIOUSLY EXPERIENCED MEDIA AND UNIVERSE DIRECTORY:\n' + archive.mediaDirectory,
+          'FIVE PRIOR RECAP STORIES (AI editorial opinions, NOT factual testimony):\n' + archive.previousRecaps,
+          'COMPLETE DATED JOURNEYS OF RESEARCHED MEDIA, INCLUDING RELATED UNIVERSE REFLECTIONS:\n' +
+            buildWrappedJourneyHistory(archive, focusIds),
+        ].join('\n\n');
+      }
       const generated = await generateAiWrapped({
         apiKey: settings.nanoGptApiKey || '',
         model: creativeModel(settings),
@@ -940,7 +948,7 @@ export function Recaps() {
       const peopleContext = await DatabaseService.getImportantPeople()
         .then(people => importantPeopleNarrativeBrief(activeLogs, people))
         .catch(error => { console.warn('[recap-people] Private people context unavailable', error); return ''; });
-      const promptContext = `
+      const rawContext = `
 EDITORIAL SOURCE EVIDENCE, ${timeframe.toUpperCase()} ${timeId}
 ${peopleContext}
 Exact time window: ${format(currentInterval.start, 'yyyy-MM-dd')} to ${format(currentInterval.end, 'yyyy-MM-dd')}.
@@ -1046,6 +1054,10 @@ Earlier generated prose is intentionally withheld. It cannot be trusted as dated
 MEDIA KNOWLEDGE (work identity only. NOT evidence of personally experienced plot, NO spoilers):
 ${wrappedContext || 'No background material.'}
 `;
+
+      const promptContext = timeframe === 'year'
+        ? annualDeepDive(rawContext, activeLogs, periodActiveMedia)
+        : rawContext;
 
       // V2: independent editorial selection before prose. Planner failure
       // degrades to self-editing rather than losing the entire recap.
@@ -2680,6 +2692,9 @@ ${wrappedContext || 'No background material.'}
           </div>
           <div>
             <h1 className="text-xl md:text-2xl font-black text-white tracking-tight">{theme.label}</h1>
+            {timeframe === 'year' && <div className="text-xs font-semibold tracking-widest text-emerald-300">
+              {timeId} · {activeMedia.length} MEDIA · {activeLogs.length} LOGS
+            </div>}
             <p className="text-[10px] text-zinc-500 font-bold uppercase tracking-widest leading-none mt-1">Your {timeframe} in review</p>
           </div>
         </div>

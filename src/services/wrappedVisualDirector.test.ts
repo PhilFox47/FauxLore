@@ -67,8 +67,8 @@ test("bad scene data is discarded, while valid siblings survive", () => {
   assert.equal(output.scenes[2].composition, undefined);
 });
 
-test("director allows all scenes but rejects proposals beyond the global 14-scene cap", () => {
-  const input = { compositions: Array.from({ length: 15 }, (_, n) => ({ sceneId: String(n), composition })) };
+test("director allows all scenes but rejects proposals beyond the global 32-scene cap", () => {
+  const input = { compositions: Array.from({ length: 33 }, (_, n) => ({ sceneId: String(n), composition })) };
   assert.throws(() => applyWrappedVisualCompositions(story, input));
 });
 

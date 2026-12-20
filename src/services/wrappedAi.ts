@@ -8,7 +8,7 @@ import { reviewWrappedEditorial } from './editorialAudit';
 import { DUNGEON_SPEECH_DIRECTION } from '../lib/editorialSpeech';
 import { enforceWrappedFinale, finaleModes } from '../lib/wrappedFinale';
 import { wrappedPacingBudget } from '../lib/wrappedPacing';
-import { MAX_DATA_SLIDES, isDataLayout, isStrongVerifiedAnalytic, normalizeEditorialJob } from '../lib/wrappedEditorial';
+import { MAX_SCENES, MAX_DATA_SLIDES, isDataLayout, isStrongVerifiedAnalytic, normalizeEditorialJob } from '../lib/wrappedEditorial';
 import type { MediaItem } from '../types/schema';
 import type { WrappedEvidence, WrappedFact } from '../lib/wrappedEvidence';
 import type { WrappedResearchContext } from '../lib/wrappedResearchContext';
@@ -30,7 +30,6 @@ export interface WrappedStory {
   sceneArtStatus?: 'pending' | 'generating' | 'done' | 'failed' | null;
 }
 const kinds = new Set<StoryKind>(['opening','insight','outlier','location','journal','spotlight','taste','return','timeline','rhythm','closing']);
-const limit = { week: 6, month: 9, year: 14 };
 const layouts = new Set<StoryLayout>([
   'cover-hero', 'split-feature', 'cover-wall', 'infographic',
   'quote-poster', 'type-poster', 'timeline-film', 'editorial',
@@ -60,7 +59,7 @@ function parseJson(raw: string): any {
  */
 export function normalizeWrappedStory(raw: any, evidence: WrappedEvidence, media: MediaItem[]): WrappedStory {
   const data = raw?.story && typeof raw.story === 'object' ? raw.story : raw;
-  if (!Array.isArray(data?.scenes) || data.scenes.length < 3 || data.scenes.length > limit[evidence.timeframe])
+  if (!Array.isArray(data?.scenes) || data.scenes.length < 3 || data.scenes.length > MAX_SCENES[evidence.timeframe])
     throw new Error('Invalid scene count');
   const factIndex = new Map(evidence.facts.map(f => [f.id, f]));
   const mediaIndex = new Map(media.map(m => [m.id, m]));
@@ -70,7 +69,7 @@ export function normalizeWrappedStory(raw: any, evidence: WrappedEvidence, media
     const title = clean(item?.title, 200);
     const body = clean(item?.body, 5000);
     if (!title || !body) throw new Error('Every scene needs independently written text');
-    const refs: string[] = Array.isArray(item?.evidenceIds) ? [...new Set(item.evidenceIds)] : [];
+    const refs: string[] = Array.isArray(item?.evidenceIds) ? [...new Set<string>(item.evidenceIds)] : [];
     if (refs.length > 5 || refs.some(id => typeof id !== 'string' || !factIndex.has(id)) ||
       (kind !== 'opening' && kind !== 'closing' && refs.length === 0))
       throw new Error('Scene references unknown or missing evidence IDs');
@@ -239,7 +238,9 @@ export async function generateAiWrapped(args: {
   researchHypothesis?: string;
 }): Promise<WrappedStory> {
   const { apiKey, model, persona, evidence, media } = args;
-  const editorialMemory = args.editorialMemory || [];
+  const editorialMemory = evidence.timeframe === 'year'
+    ? (args.editorialMemory || []).slice(0,3).map(m => ({...m,fullStory:m.fullStory?.slice(0,900)}))
+    : args.editorialMemory || [];
   const pacing = wrappedPacingBudget(evidence);
   const system = [
     "You are the AI STORY DIRECTOR for FauxLore Wrapped. Assemble an original, deeply personal sequence of SPOKEN character moments from the user's media history, not a perfectly composed cinematic literary essay. Images are directed by a separate system. " + getEditorialPersonaDescription(persona),
@@ -247,6 +248,7 @@ export async function generateAiWrapped(args: {
     getPersonaEditorialFreedom(persona),
     "ARCHIVAL REDACTION: Old Wrapped opinions are MEMORY OF WHAT YOU ALREADY SAID, NOT EVIDENCE OF WHAT THE PLAYER ACTUALLY DID. You may mock your past bad judgment, develop a real NEW twist or strongly disagree with your former verdict, but don't repackage an earlier insight under a new title. Only CURRENT verified Evidence Cards establish current-period actions or statements. Dated raw historical logs may establish older events and authored thoughts, but never move those events into the requested period.",
     "The cards are VERIFIED RAW MATERIAL, not a mandatory outline. Find the most distinctive period-specific experiences, user opinions, significant deviations from personal norms and meaningful coincidences. A specific review, real-world setting or surprising change of emphasis can be much stronger than a list of different media.",
+    evidence.timeframe === 'year' ? "Use the dated year cards as your archive. Never infer absence from an omitted excerpt." :
     "LONGITUDINAL RESEARCH: The additional raw current-period logs and historical journey records are primary authored data when dated. Read them BEFORE choosing story angles. You may discuss an older episode ONLY to interpret a documented current-period development. Do not confuse an earlier reflection with an October reaction. Prior generated Recaps and Wrappeds are fallible AI editorial, never primary evidence. CURRENT verified evidenceIds remain mandatory anchors for every scene. Older journey logs illuminate the meaning of those anchors, not replace them.",
     "SOURCE HIERARCHY: Journal Thoughts contain the player's considered emotional reactions, interpretations and reflections. These are PRIMARY narrative evidence. Impact ratings and Moodlets are personal-significance clues. Ratings/reviews and genuine contrasts also matter. Session Notes, by contrast, are ORGANIZATIONAL BOOKMARKS (issue numbers, chapters, minor plot beats, who accompanied the session). Notes are context, NOT judgments, NOT proof that a referenced plot fight mattered to the player, and NOT grounds for a dedicated slide. A comic note saying 'Porcupine fight' is a page-position reminder, not an emotional highlight. Read Journals FIRST; use Notes only if necessary to clarify a meaningful independently supported point.",
     "REFLECTION OVER RECEIPTS: The player already knows which issue, chapter, episode or opponent they encountered. A beat-by-beat plot recap or inventory of issue numbers is a FAILURE even if every detail is true. A 5/5 Moving/Social Journal about a Free Company finishing an important story is powerful because of the player's personal meaning, NOT because it includes a quantified session rating or a long list of activities.",
@@ -260,7 +262,7 @@ export async function generateAiWrapped(args: {
     "STORY-JOB FIRST: For every scene, decide the editorialJob BEFORE choosing a layout. Allowed jobs: hook, verdict, contrast, turning-point, pattern, data-reveal, place, reflection, payoff. Hook/Payoff are reserved for opening/closing. A verdict needs a real opinion, a turning-point needs temporal proof, data-reveal needs a verified analytic fact. Give each scene a distinct narrative PURPOSE; do not select layout for variety and retrofit a claim around it. Output editorialJob for each scene.",
     "FOUR PURPOSEFUL ANALYTIC STAGES: When a verified fact has an analytic kind, the Visual Director can stage shift (meaningful before/after format share), duel (genuine user/critic disagreement), arc (three verified monthly phases), or dominance (one unusually central work vs everything else). These are four DIFFERENT arguments, not four required chart skins. Only a story whose point really depends on the verified numbers should ask for data-reveal. If the emotional insight is more interesting, use cinematic or textual staging instead.",
     "DATA GATE IS NON-NEGOTIABLE: Infographics are NOT an obligatory scene format and should be rare. Only propose an outlier or taste chart when its provided verified bars represent a truly meaningful change, not a trivial 10-16 percentage-point fluctuation or a tiny critic-rating gap. Never repeat a previous conclusion in graphical form. A chart must reveal an extra insight that prose or a cinematic scene cannot communicate as well. Use zero charts when there is no genuinely strong comparison.",
-    "CHART BUDGET: A weekly Wrapped may have at most 1 infographic/data scene, monthly at most 2, yearly at most 3. These are CEILINGS, not targets. Do not spend a chart slot merely for visual variety. A mild comparison can support prose without becoming a slide.",
+    "CHART BUDGET: A weekly Wrapped may have at most 1 infographic/data scene, monthly at most 2, yearly at most 6. These are CEILINGS, not targets. Do not spend a chart slot merely for visual variety. A mild comparison can support prose without becoming a slide.",
     "EDITORIAL FUNCTION REPEAT GUARD: A single thematic finding may appear once as an argument. Two slides making the same point in different visual skins are invalid. Combine correlated format shifts (e.g. books up, games down) into ONE coherent editorial insight, not two charts. Distinct media reactions and arguments are welcome; different wording is NOT a different argument.",
     "MONTHLY COVERAGE WITHOUT QUOTAS: A month is a full period, not an enlarged last-week Wrapped. For substantial verified early/middle/late phases, acknowledge the required dates and facts, but they can form ONE well-argued cross-phase contrast instead of obligatory individual chapters. If there are 2+ interior scenes and 2+ substantial phases, use at least two independently evidenced moments; for a genuinely lean one-interior-scene issue, a single scene may meaningfully connect multiple phases with multiple verified facts. Do not stretch a weak month just to mechanically visit every third. If less than 60% of recorded progress falls in the final week, do not make almost every interior slide late-week-only. For years, select worthwhile moments across the year rather than forcing quarterly chapters.",
     "EACH SLIDE MUST ADVANCE THE STORY: Give adjacent slides genuinely different jobs. The opening creates an evocative question, surprising incident or emotional setting; it must NOT already explain the same numerical comparison the very next scene will reveal. If a slide merely repeats the previous claim with a chart, merge them or find another meaningful observation. A big visual change alone does not count as a new idea. Reusing the same media in a different, genuinely revealing interpretation is fine.",
@@ -281,7 +283,9 @@ export async function generateAiWrapped(args: {
     "For outlier or taste choose a source fact of the SAME kind with VERIFIED bars. For timeline cite a timeline fact with recorded events. For journal cite a journal fact, and the app will insert the EXACT user quote. Do not fabricate structured chart values, evidence IDs, exact user quotes or spoilers. YOU MAY invent fictional emotions, childhood memories, ridiculous personal motives and seemingly authoritative accusations as part of the Dungeon AI's satirical reality. Never interrupt the joke to distinguish theory from fact.",
     "MONTH-CLUSTER STORY PLANNING: On monthly issues examine the early/middle/late CLUSTERS with their top actual works, relative progress shares, logged locations and genuine journal excerpts. Build links between phases when they are earned. A phase card alone is not a story. Choose points that show how the full month felt or genuinely changed, rather than assigning a genre to each third or narrating merely that different media appeared.",
     "WEEKS tend to reward intimate oddities; MONTHS patterns and contradictions; YEARS larger arcs and contrasts. These are options, not a formula.",
-    "MATERIAL-RESPONSIVE PACING: The supplied verified source has " + pacing.meaningfulAnchors + " independently useful editorial anchors, including " + pacing.deepMoments + " written personal moments. On this evidence, around " + pacing.suggestedMax + " total scenes is a generous editorial budget, NOT A TARGET. Absolute technical maximum is " + pacing.hardMax + " including opening/closing. Choose as few as 3 if only ONE powerful insight is earned. Even a rich period may deserve a very tight story. Each interior scene NEEDS its own thesis and source cards. Do not add an infographic or filler scene to hit a count.",
+    evidence.timeframe === 'year'
+      ? "YEAR FINALE. Read all active quarters in the verified monthly cards. Connect distant moments, sustained interests and returns. Open with a specific unresolved question and close with a surprising callback that changes its meaning. Aim for 20-26 scenes for rich years, up to 32 including opening and closing. Shorten sparse years freely. Every interior scene needs a distinct thesis and real evidence IDs. Vary palettes across story turns."
+      : "MATERIAL-RESPONSIVE PACING: The supplied verified source has " + pacing.meaningfulAnchors + " independently useful editorial anchors, including " + pacing.deepMoments + " written personal moments. On this evidence, around " + pacing.suggestedMax + " total scenes is a generous editorial budget, NOT A TARGET. Absolute technical maximum is " + pacing.hardMax + " including opening/closing. Choose as few as 3 if only ONE powerful insight is earned. Even a rich period may deserve a very tight story. Each interior scene NEEDS its own thesis and source cards. Do not add an infographic or filler scene to hit a count.",
     "PROSE RHYTHM: There are no word-count targets, preferred paragraph counts or obligatory punchlines. A slide can be one vicious sentence, a rant that changes direction twice, or a surprising quiet thought. Do not pad it to meet a formula. This is spoken character dialogue, not a polished little essay.",
     "The voice uses original ENGLISH and the selected persona. No canned AI phrases, obligatory big moral lesson, list of numerical records, or generic dramatic clichés. You are an opinionated storyteller, not a productivity coach.",
     persona === 'dungeon-system' ? DUNGEON_SPEECH_DIRECTION : '',
@@ -307,7 +311,7 @@ export async function generateAiWrapped(args: {
     'ORGANIZATIONAL SESSION NOTES, BACKGROUND ONLY (not personal reviews, not importance signals, NEVER standalone evidence IDs; use only to identify a chapter/person/plot event when an independent supported insight needs that context):\n' +
       JSON.stringify(evidence.backgroundNotes || []),
     'MEDIA REFERENCE (personal ratings/reviews are present only when recorded by the period end):\n' + JSON.stringify(evidence.media),
-    args.historicalContext
+    evidence.timeframe === 'year' ? '' : args.historicalContext
       ? 'ADDITIONAL LONGITUDINAL SOURCE MATERIAL: Full current-period raw logs, four prior months, selected lifetime journeys and prior AI editorials. Historical data is for trajectory and interpretation, NOT separate current-period events. The AI-authored older editorials are NOT facts:\n' + args.historicalContext : '',
     args.researchHypothesis
       ? 'ARCHIVAL RESEARCH HYPOTHESIS (editor suggestion, not proof):\n' + args.researchHypothesis : '',

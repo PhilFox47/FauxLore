@@ -61,6 +61,22 @@ test("opening an ungenerated historical month is read-only; old auto clients can
       body: JSON.stringify({ requestId: "legacy-request", story: {} }),
     });
     assert.equal(staleSave.status, 428);
+
+    const year = base.replace('month/2026-04', 'year/2026');
+    const post = (path: string, data: unknown) => fetch(year + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+    });
+    const intent = await (await post('/intent', {})).json();
+    const token = await (await post('/start', intent)).json();
+    const scenes = Array.from({length:32}, (_,i) => ({
+      id:'wrapped-'+i, kind:i===0?'opening':i===31?'closing':'insight',
+      title:'Moment '+i, body:'A documented moment', eyebrow:'Year', evidenceIds:['fact-'+i],
+    }));
+    const story = {version:2, title:'Year', dek:'Long story', scenes};
+    const oversized = {...story,scenes:[...scenes,{...scenes[31],id:'wrapped-32'}]};
+    assert.equal((await post('', {...token,story:oversized})).status,400);
+    assert.equal((await post('', {...token,story})).status,200);
+    assert.equal((await (await fetch(year)).json()).scenes.length,32);
   } finally {
     await new Promise<void>((resolve, reject) => server.close(err => err ? reject(err) : resolve()));
     db.close();

@@ -1,3 +1,4 @@
+import { MAX_SCENES } from './wrappedEditorial';
 import type { WrappedEvidence, WrappedFact } from './wrappedEvidence';
 
 export type WrappedPacingBudget = {
@@ -13,7 +14,7 @@ export type WrappedPacingBudget = {
  * normalization retains the historical server maximum, never a minimum quota.
  */
 export function wrappedPacingBudget(evidence:WrappedEvidence):WrappedPacingBudget {
-  const hardMax={week:6,month:9,year:14}[evidence.timeframe];
+  const hardMax=MAX_SCENES[evidence.timeframe];
   const byTopic=new Map<string,number>();
   let deepMoments=0;
   for(const f of evidence.facts){
@@ -32,6 +33,7 @@ export function wrappedPacingBudget(evidence:WrappedEvidence):WrappedPacingBudge
 }
 
 function classifyEvidence(f:WrappedFact): 'personal'|'contrast'|'spatial'|'change'|null {
+  if(f.id.startsWith('arc-')) return 'change';
   if(f.kind==='journal') return 'personal';
   if(f.id.startsWith('session-resonance-')||f.id.startsWith('taste-')||f.id.startsWith('focus-') ||
      f.id.startsWith('outlier-')||!!f.analytic) return 'contrast';
