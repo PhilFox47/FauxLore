@@ -282,7 +282,7 @@ export const DatabaseService = {
       const authRes = await apiFetch('/api/auth/me');
       if (!authRes.ok) return {}; // Not logged in
 
-      const res = await apiFetch('/api/settings');
+      const res = await apiFetch('/api/settings', {headers: {'X-FauxLore-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone}});
       const sysRes = await apiFetch('/api/system-settings');
       let combined = {};
       if (res.ok) {
@@ -309,7 +309,7 @@ export const DatabaseService = {
   async saveSettings(settings: any): Promise<any> {
     const res = await apiFetch('/api/settings', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'X-FauxLore-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone },
       body: JSON.stringify(settings)
     });
     

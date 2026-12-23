@@ -156,6 +156,24 @@ export const MediaProvider = ({ children }: { children: ReactNode }) => {
     refreshData();
   }, [refreshData, user?.id]);
 
+  // Refresh open tabs at the same local day boundary as RPG quests.
+  useEffect(() => {
+    if (!user) return;
+    const goalYear = () => new Date(Date.now() - 5 * 3600000).getFullYear();
+    let year = goalYear();
+    const check = () => {
+      if (year === goalYear()) return;
+      year = goalYear();
+      void refreshData();
+    };
+    const timer = window.setInterval(check, 30000);
+    window.addEventListener('focus', check);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('focus', check);
+    };
+  }, [user, refreshData]);
+
   // Boss state images run after Enrage and Defeat events. Poll only the boss
   // endpoint while either variant is pending, without reloading the whole app.
   useEffect(() => {

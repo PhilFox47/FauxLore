@@ -420,6 +420,9 @@ export interface MediaCodex {
   promptBlock?: string;
 }
 
+export type GoalTargets = Partial<Record<MediaType | 'Total', number>>;
+export type YearlyGoals = GoalTargets & { year?: number; history?: Record<number,GoalTargets> };
+
 export interface Settings {
   userId: string;
   /** Opt out of inactivity aging: no decay visuals, no automatic drop. */
@@ -470,7 +473,7 @@ export interface Settings {
   /** Private opt-in visual likeness guidance used only by Wrapped image prompts. */
   visualSelfInsertMode?: 'never' | 'auto' | 'prefer';
   visualSelfDescription?: string;
-  yearlyGoals?: Partial<Record<MediaType, number>>;
+  yearlyGoals?: YearlyGoals;
   lastActiveDate?: string;
   currentStreak?: number;
   enemyDifficulty?: number; // 0.1 to 2.0 multiplier

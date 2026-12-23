@@ -175,6 +175,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
           'Audiobook': settings.mediaDifficulty?.['Audiobook'] ?? 1.0
         },
         yearlyGoals: {
+          year: settings.yearlyGoals?.year, Total: settings.yearlyGoals?.Total,
           'Game': settings.yearlyGoals?.['Game'] ?? 100,
           'Book': settings.yearlyGoals?.['Book'] ?? 5000,
           'Visual Novel': settings.yearlyGoals?.['Visual Novel'] ?? 50,
@@ -247,6 +248,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
               'Audiobook': settings.mediaDifficulty?.['Audiobook'] ?? 1.0
             },
             yearlyGoals: {
+              year: settings.yearlyGoals?.year, Total: settings.yearlyGoals?.Total,
               'Game': settings.yearlyGoals?.['Game'] ?? 100,
               'Book': settings.yearlyGoals?.['Book'] ?? 5000,
               'Visual Novel': settings.yearlyGoals?.['Visual Novel'] ?? 50,
@@ -285,7 +287,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
     // Allow float inputs for step decimals
     if (name.startsWith('yearly__')) {
        const key = name.replace('yearly__', '');
-       const numValue = step ? parseFloat(value) : parseInt(value, 10);
+       const numValue = parseFloat(value);
        setFormData(prev => ({
          ...prev,
          yearlyGoals: {
@@ -1004,7 +1006,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                 <div className="flex items-center justify-between pb-2 border-b border-white/5">
                   <h3 className="text-sm font-semibold text-zinc-300 uppercase tracking-widest">RPG Progression System</h3>
                 </div>
-                <p className="text-xs text-zinc-500 mb-2">Configure your Yearly goals per Media Type. These targets dynamically influence your weekly, monthly, and yearly quests.</p>
+                <p className="text-xs text-zinc-500 mb-2">Each January 1 at 05:00 local time, goals reset to 90% of last year's recorded progress. Total uses actual Master Pages across all formats. You can adjust goals for this year. Zero hides a yearly quest.</p>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {Object.entries({
@@ -1015,14 +1017,16 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                      'Manga': { label: 'Manga', unit: 'Chapters Read' },
                      'Series': { label: 'Series', unit: 'Episodes Watched' },
                      'Movie': { label: 'Movies', unit: 'Movies Watched' },
-                     'Comic': { label: 'Comics', unit: 'Issues Read' }
+                     'Comic': { label: 'Comics', unit: 'Issues Read' },
+                     'Total': { label: 'Total', unit: 'Master Pages' }
                   }).map(([key, config]) => (
                     <div key={key}>
                       <label className="block text-sm font-medium text-zinc-400 mb-1">{config.label} ({config.unit})</label>
                       <input 
                         type="number"
                         name={`yearly__${key}`}
-                        value={formData.yearlyGoals[key as keyof typeof formData.yearlyGoals]}
+                        min="0" step="0.01" placeholder="Sum of media goals"
+                        value={formData.yearlyGoals[key as keyof typeof formData.yearlyGoals] ?? ''}
                         onChange={handleChange}
                         className="input-field" 
                       />

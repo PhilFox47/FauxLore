@@ -512,8 +512,12 @@ const MONTH_THEMES: Record<number, { name: string, tags: string[], desc: string 
   12: { name: "Winter Wonderland", tags: ["Fantasy", "Family", "Emotional", "Drama", "Holiday"], desc: "Warm your heart with" },
 };
 
-function getYearlyGoals(settings: any) {
-  return { ...DEFAULT_YEARLY_GOALS, ...(settings?.yearlyGoals || {}) };
+function getYearlyGoals(settings: any, timeId: string) {
+  const saved = settings?.yearlyGoals;
+  const year = Number(timeId.slice(0,4));
+  // Quest XP is reconstructed from all earlier periods on each refresh.
+  const targets = saved?.history?.[year] ?? (year < saved?.year ? Object.values(saved.history ?? {})[0] : saved);
+  return { ...DEFAULT_YEARLY_GOALS, ...targets };
 }
 
 export function getMasterPagesForNativeUnit(amount: number, mediaType: MediaType, settings: any) {
@@ -553,7 +557,7 @@ function calculateMasterPages(logs: ProgressLog[], media: MediaItem[], settings:
 }
 
 function generateYearlyQuests(quests: Quest[], logs: ProgressLog[], media: MediaItem[], settings: any, timeId: string) {
-  const goals = getYearlyGoals(settings);
+  const goals = getYearlyGoals(settings, timeId);
   let totalGoal = 0;
   let currentTotalAmount = 0;
 
@@ -578,7 +582,7 @@ function generateYearlyQuests(quests: Quest[], logs: ProgressLog[], media: Media
       title: `${type} Mastery`,
       description: `${verb} ${target} ${NATIVE_UNIT_LABELS[type]} this year.`,
       targetAmount: target,
-      currentAmount: Math.floor(currentAmount),
+      currentAmount: Math.round(currentAmount * 100) / 100,
       expReward: 10000, // Fixed 10,000 for completing a specific Yearly Quest
       metric: 'pages',
       isCompleted: currentAmount >= target,
@@ -586,6 +590,10 @@ function generateYearlyQuests(quests: Quest[], logs: ProgressLog[], media: Media
     });
   });
 
+  if (goals.Total !== undefined) {
+    totalGoal = goals.Total;
+    currentTotalAmount = calculateMasterPages(logs, media, settings);
+  }
   if (totalGoal > 0) {
     quests.push({
       id: `${timeId}-yearly-total`,
@@ -593,7 +601,7 @@ function generateYearlyQuests(quests: Quest[], logs: ProgressLog[], media: Media
       title: 'Grandmaster of Media',
       description: `Consume ${totalGoal} Master Pages across all formats this year.`,
       targetAmount: totalGoal,
-      currentAmount: Math.floor(currentTotalAmount),
+      currentAmount: Math.round(currentTotalAmount * 100) / 100,
       expReward: 50000, // Fixed 50,000 for completing the ultimate total Yearly Quest
       metric: 'pages',
       isCompleted: currentTotalAmount >= totalGoal,
@@ -637,12 +645,13 @@ const QUEST_CATEGORY: Record<string, string> = {
 };
 
 function generateIntervalQuests(quests: Quest[], logs: ProgressLog[], media: MediaItem[], settings: any, timeframe: 'monthly' | 'weekly', timeId: string, count: number, rng: () => number, worldBosses: WorldBoss[] = [], artifacts: any[] = [], allLogs: ProgressLog[] = []) {
-  const goals = getYearlyGoals(settings);
+  const goals = getYearlyGoals(settings, timeId);
   let totalMasterPagesGoal = 0;
   MEDIA_TYPES.forEach(t => {
      totalMasterPagesGoal += getMasterPagesForNativeUnit(goals[t], t, settings);
   });
   
+  totalMasterPagesGoal = goals.Total ?? totalMasterPagesGoal;
   const divisor = timeframe === 'monthly' ? 12 : 52;
   const baseReward = timeframe === 'monthly' ? 500 : 100; // Monthly yields 500-1000, Weekly yields 100-200.
 

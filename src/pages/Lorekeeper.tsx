@@ -1315,7 +1315,7 @@ function QuestCard({
           <span
             className={quest.isCompleted ? "text-emerald-400" : "text-zinc-500"}
           >
-            {Math.floor(quest.currentAmount).toLocaleString()}
+            {(quest.type === "yearly" ? quest.currentAmount : Math.floor(quest.currentAmount)).toLocaleString()}
           </span>
           <span className="text-zinc-600">
             {quest.targetAmount.toLocaleString()}

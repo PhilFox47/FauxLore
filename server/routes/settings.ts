@@ -1,3 +1,4 @@
+import { rollYearlyGoals, mergeGoalEdits } from '../lib/yearlyGoals';
 import type { Express } from "express";
 import express from "express";
 import { validateFacePhoto, MAX_VISUAL_SELF_REFERENCE_BYTES } from "../lib/visualSelfReference";
@@ -13,6 +14,7 @@ export function registerSettingsRoutes(app: Express, ctx: ServerContext) {
     try {
       const userId = getAuthUser(req, res);
       if (!userId) return;
+      rollYearlyGoals(db,userId,req.get('X-FauxLore-Timezone') || 'UTC');
       const row: any = db.prepare('SELECT * FROM settings WHERE userId = ?').get(userId);
       if (!row) return res.json({ userId, hasVisualSelfReference: !!db.prepare("SELECT 1 FROM visual_self_references WHERE userId=?").get(userId) });
       res.json({
@@ -90,6 +92,7 @@ export function registerSettingsRoutes(app: Express, ctx: ServerContext) {
       const userId = getAuthUser(req, res);
       if (!userId) return;
 
+      const goals = rollYearlyGoals(db,userId,req.get('X-FauxLore-Timezone') || 'UTC');
       const userRec: any = db.prepare('SELECT role FROM users WHERE id = ?').get(userId);
       const isAdmin = userRec?.role === 'Admin';
       
@@ -171,7 +174,7 @@ export function registerSettingsRoutes(app: Express, ctx: ServerContext) {
           ? normalizeVisualSelfDescription(oldSettings?.visualSelfDescription)
           : normalizeVisualSelfDescription(settings.visualSelfDescription),
         masterPageConfig: settings.masterPageConfig ? JSON.stringify(settings.masterPageConfig) : null,
-        yearlyGoals: settings.yearlyGoals ? JSON.stringify(settings.yearlyGoals) : null,
+        yearlyGoals: JSON.stringify(mergeGoalEdits(goals,settings.yearlyGoals)),
         lastActiveDate: settings.lastActiveDate || null,
         currentStreak: settings.currentStreak || 0,
         enemyDifficulty: newDifficulty,
