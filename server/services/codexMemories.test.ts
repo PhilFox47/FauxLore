@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { normalizeFlavorTexts } from "./codex";
+import Database from "better-sqlite3";
+import { initSchema } from "../db/schema";
+import { createFlavorLibrary } from "./flavorLibrary";
+import { createCodexService, normalizeFlavorTexts } from "./codex";
 
 test("Sovereign is not mistaken for IGN, while IGN coverage is still filtered", () => {
   const memories = normalizeFlavorTexts([
@@ -45,4 +48,26 @@ test("fresh references need a documented connection, older libraries remain read
   }));
   const options={enforceDiversity:true};
   assert.deepEqual(normalizeFlavorTexts(normalizeFlavorTexts(valid,options),options),valid);
+});
+
+test("old Codex and library reads hide indirect dialogue without modifying saved data",()=>{
+  const db=new Database(":memory:");
+  try {
+    initSchema(db);
+    const flavorTexts=[
+      {kind:"reference" as const,text:"The Sith Warrior compliments Baras's lungs."},
+      {kind:"quote" as const,text:"Murder and mayhem await."},
+      {kind:"reference" as const,text:"Fans debate whether the hero should have lost."},
+    ];
+    const data=JSON.stringify({flavorTexts});
+    db.exec("INSERT INTO media(id,userId,title,mediaType,status) VALUES('m','u','Game','Game','Completed')");
+    db.prepare(`INSERT INTO media_codex(id,userId,mediaId,titleKey,title,mediaType,data,createdAt,updatedAt)
+      VALUES('c','u','m','key','Game','Game',?,'now','now')`).run(data);
+    const library=createFlavorLibrary({db});
+    library.writeEarned("u","m","Game","Game",flavorTexts);
+    const saved=createCodexService({db}).getCodexRow("u",{mediaId:"m"});
+    assert.deepEqual(saved?.data?.flavorTexts,flavorTexts.slice(1));
+    assert.deepEqual(library.readFor("u").Game.map(m=>m.quote).sort(),flavorTexts.slice(1).map(m=>m.text).sort());
+    assert.deepEqual(db.prepare("SELECT data FROM media_codex").get(),{data});
+  } finally {db.close();}
 });

@@ -11,7 +11,7 @@ export const V3_PHASES = [
 ] as const;
 export type V3Phase=typeof V3_PHASES[number];
 export const v3Fingerprint=(subject:CodexSubject,model:string,known?:string|null)=>
-  createHash("sha256").update(JSON.stringify({v:3,memoryPolicy:2,subject,model,known})).digest("hex");
+  createHash("sha256").update(JSON.stringify({v:3,memoryPolicy:3,subject,model,known})).digest("hex");
 
 export function v3Prompt(phase:V3Phase, subject:CodexSubject, knowledge:CodexKnowledge,
   missing:ManifestTarget[], known?:string|null):string {
@@ -167,8 +167,12 @@ complete checklist. A short sourced profile beats an unsourced assertion.
 Return ${entry} for any relevant area except flavorTexts, plus {"sources":[]}
 if helpful. Output should have a top-level entries array.`;
   const languageIssues=collectLanguageIssues(knowledge);
-  const candidates=knowledge.entries.map(e=>({id:e.id,area:e.area,
-    name:e.name,...(e.area==="flavorTexts"?{details:e.details}:{}),facts:e.facts.slice(0,2).map(x=>x.slice(0,165))}));
+  // Review references exactly as they will appear in the library. Withhold
+  // supporting prose so a plausible rationale cannot rescue a scene summary.
+  const candidates=knowledge.entries.map(e=>e.area==="flavorTexts" && e.details.kind==="reference"
+    ? {id:e.id,area:e.area,name:e.name,kind:"reference"}
+    : {id:e.id,area:e.area,name:e.name,...(e.area==="flavorTexts"?{details:e.details}:{}),
+       facts:e.facts.slice(0,2).map(x=>x.slice(0,165))});
   return `${scope}\nThis is a FAST NO-WEB SANITY REVIEW, not exhaustive fact-checking
 or an editorial rewrite. All records were collected in research already.
 Keep ordinary factual records by default. Reject ONLY obvious wrong-work canon, sequel-only
@@ -176,8 +180,11 @@ figures, impossible contradictions or obviously forged attributions.
 Give a clear short reason for every explicitly rejected ID.
 Omitted non-reference IDs remain ACCEPTED. Do not trim for length, reading quality, or
 lack of a perfectly matching citation. If unsure, leave it.
-Separate selection for flavorTexts only:
-${REFERENCE_RULES}
+Separate selection for flavorTexts only. Judge the following criteria on the printed line alone. Evidence is checked separately.
+Can you identify an actual fan expression, a specific real-world connection
+or a disputed interpretation in the name alone? If it answers "what happened?",
+"what can the player do?" or "what did someone say?" leave it out, even if
+the scene is beloved. A paraphrase of a famous quote is still a paraphrase.
 List ONLY qualifying reference IDs in referenceIds. Review the displayed name
 on its own first. Even a true, correctly labeled scene recap must be excluded.
 Keep quote and joke IDs out of referenceIds. Return [] when none qualify.

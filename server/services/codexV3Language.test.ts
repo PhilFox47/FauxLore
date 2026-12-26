@@ -75,9 +75,33 @@ test("V3 requires both research receipts and independent selection for reference
   const audience={output:{entries},sources:[source]};
   const raw=assembleKnowledge({audience},"Film");
   const prompt=v3Prompt("review",{title:"Film",mediaType:"Movie"},raw,[]);
-  assert.match(prompt,/Reject plot retellings/);
+  assert.match(prompt,/what can the player do/);
   assert.match(prompt,/referenceIds/);
   const review={output:{rejectedIds:[],reasons:[],referenceIds:raw.entries.slice(1).map(e=>e.id)},sources:[]};
   const kb=assembleKnowledge({audience,review},"Film");
   assert.deepEqual(kb.entries.map(e=>e.name),[entries[1].name]);
+});
+
+test("SWTOR retellings fail even with fan commentary, source receipts and explicit reviewer approval",()=>{
+  const source="https://example.org/discussion";
+  const scenes=[
+    "Darth Baras loses patience with an interrogation.",
+    "The Sith Warrior compliments Baras's lungs.",
+    "The Sith Warrior jokingly questions whether Baras works for the Republic.",
+    "The Sith Inquisitor asks how anyone can be sure they are not a Colicoid.",
+    "The Inquisitor tells Khem Val to eat an irritating overseer.",
+    "The Inquisitor can make a captive sing between shocks.",
+  ];
+  const why="Fans repeatedly single out the contrast in delivery as community shorthand.";
+  for (const referenceType of ["insider","background","fandom"]) {
+    const audience={sources:[source],output:{entries:scenes.map(name=>({
+      area:"flavorTexts",name,details:{kind:"reference",referenceType,why},facts:[why],sourceUrls:[source],
+    }))}};
+    const raw=assembleKnowledge({audience},"SWTOR");
+    const prompt=v3Prompt("review",{title:"SWTOR",mediaType:"Game"},raw,[]);
+    assert.ok(!prompt.includes(why));
+    assert.equal(raw.entries.length,6);
+    const review={sources:[],output:{rejectedIds:[],reasons:[],referenceIds:raw.entries.map(e=>e.id)}};
+    assert.deepEqual(assembleKnowledge({audience,review},"SWTOR").entries,[]);
+  }
 });

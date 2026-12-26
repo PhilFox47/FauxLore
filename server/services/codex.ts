@@ -1,4 +1,4 @@
-import { hasReferenceContext } from "./codexReferences";
+import { acceptsReference, hasReferenceContext, isSceneReference } from "./codexReferences";
 import { v4 as uuidv4 } from "uuid";
 import type { Db } from "../context";
 import { getAiConfig, nanoGenerateText, parseJsonLoose, type AiConfig } from "../lib/ai";
@@ -334,7 +334,7 @@ export function normalizeFlavorTexts(
     if (kind === "quote" && OUTSIDE_THE_WORK.test(attributionRaw)) continue;
     // Previously saved libraries predate referenceType. Require it only for
     // new research, and retain it across repeated normalization and merges.
-    if (kind === "reference" && opts.enforceDiversity && !hasReferenceContext(row) &&
+    if (kind === "reference" && opts.enforceDiversity && !acceptsReference(text, row) &&
         !opts.existingReferences?.has(text)) continue;
 
     seen.add(key);
@@ -539,6 +539,10 @@ function hydrate(row: any): CodexRow | null {
   let data: CodexData | null = null;
   if (row.data) {
     try { data = JSON.parse(row.data); } catch (_) { data = null; }
+  }
+  // Hide obvious scene summaries in old dossiers without rewriting stored JSON.
+  if (Array.isArray(data?.flavorTexts)) {
+    data.flavorTexts = data.flavorTexts.filter(m => m?.kind !== "reference" || !isSceneReference(m.text));
   }
   return { ...row, data };
 }

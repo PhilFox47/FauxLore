@@ -1,3 +1,4 @@
+import { isSceneReference } from "./codexReferences";
 import { v4 as uuidv4 } from "uuid";
 import type { Db } from "../context";
 import { STARTER_FLAVOR_TEXTS } from "../data/starterFlavorTexts";
@@ -151,6 +152,7 @@ export function createFlavorLibrary({ db }: { db: Db }) {
 
     const byType: Record<string, FlavorRow[]> = {};
     for (const row of rows) {
+      if (row.userId && row.kind === "reference" && isSceneReference(row.text)) continue;
       const list = (byType[row.mediaType] ||= []);
       const out: FlavorRow = { quote: row.text };
       if (row.source) out.source = row.source;

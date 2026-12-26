@@ -1,4 +1,4 @@
-import { hasReferenceContext } from "./codexReferences";
+import { acceptsReference } from "./codexReferences";
 
 import type { Db } from "../context";
 import { nanoGenerateText, parseJsonLoose, type AiConfig } from "../lib/ai";
@@ -131,7 +131,7 @@ export function assembleKnowledge(state:State,workTitle:string):CodexKnowledge {
     const {kind} = entry.details;
     if (kind === "quote" || kind === "joke") return true;
     return kind === "reference" && selected.has(entry.id) &&
-      entry.sourceStatus === "verified" && hasReferenceContext(entry.details);
+      entry.sourceStatus === "verified" && acceptsReference(entry.name,entry.details);
   });
   localized.entries=excludeReviewedErrors(reviewed,state.review.output);
   localized.missing=missingManifest(localized.manifest,localized.entries);

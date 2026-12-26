@@ -19,7 +19,7 @@ export type State = Partial<Record<Phase, Step>>;
 
 export function fingerprint(subject: CodexSubject, model: string, known?: string | null): string {
   return createHash("sha256").update(JSON.stringify({
-    v: CODEX_V2_VERSION, memoryPolicy:2, subject, model, known,
+    v: CODEX_V2_VERSION, memoryPolicy:3, subject, model, known,
   })).digest("hex");
 }
 export function supportedClaim(claim: Claim, receipts: string[]): boolean {
@@ -203,7 +203,7 @@ ${shape}`;
     id: c.id,
     section: c.section,
     label: (c.name || c.fact).slice(0, 75),
-    context: c.fact.slice(0, 110), kind:c.kind, referenceType:c.referenceType, why:c.why,
+    context: c.fact.slice(0, c.kind==="reference" ? 240 : 110), kind:c.kind,
   }));
   return `QUICK PLAUSIBILITY REVIEW for ${subject.title} (${subjectYear(subject) || ""}, ${subject.mediaType}).
 Scope: ${JSON.stringify(state.identity?.output || {}).slice(0, 1200)}
