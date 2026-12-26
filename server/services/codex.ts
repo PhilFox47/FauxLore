@@ -1,3 +1,5 @@
+import { hasUnwantedScript } from "./codexV3Language";
+import type { CodexKnowledge } from "./codexV3Knowledge";
 import { acceptsReference, hasReferenceContext, isSceneReference } from "./codexReferences";
 import { v4 as uuidv4 } from "uuid";
 import type { Db } from "../context";
@@ -356,6 +358,35 @@ export function normalizeFlavorTexts(
     if (out.length >= MAX_FLAVOR_TEXTS) break;
   }
   return out;
+}
+
+/** Supplement a reviewed dossier without displacing its existing lines.
+ * A search receipt confirms the page was visited. The model-supplied excerpt
+ * is a consistency check, not independent verification of the page content.
+ */
+export function supplementMemories(before: CodexFlavorText[], rows: unknown, receipts: string[], kb?: CodexKnowledge) {
+  const next = [...before];
+  const canonical = (s:string) => s.replace(/[’‘]/g,"'").replace(/\s+/g," ").trim().toLowerCase();
+  const seen = new Set(before.map(m => canonical(m.text)));
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (next.length >= MAX_FLAVOR_TEXTS) break;
+    if (!["quote","joke"].includes(row?.kind) || typeof row.text !== "string" ||
+        typeof row.excerpt !== "string" || !verifiedResearchSource(row.sourceUrl, receipts) ||
+        [row.text,row.attribution,row.why,row.topic].some(hasUnwantedScript)) continue;
+    const [line] = normalizeFlavorTexts([{...row,scope:"work"}],{rejectPromptExamples:true});
+    if (!line || !line.attribution || !canonical(row.excerpt).includes(canonical(line.text)) ||
+        seen.has(canonical(line.text)) || next.some(m => memoryTopicsOverlap(m,line))) continue;
+    seen.add(canonical(line.text));
+    next.push(line);
+    if (kb && !kb.entries.some(e => e.area==="flavorTexts" && canonical(e.name)===canonical(line.text))) {
+      const {text,...details} = line;
+      kb.entries.push({id:"supplement_"+kb.entries.length,area:"flavorTexts",name:text,
+        facts:line.why?[line.why]:[],details,relatesTo:[],sourceUrls:[row.sourceUrl],
+        sourceStatus:"verified",priority:"important"});
+      if (!kb.sources.includes(row.sourceUrl)) kb.sources.push(row.sourceUrl);
+    }
+  }
+  return next;
 }
 
 /** What the research actually landed on, so a wrong match can be spotted. */
@@ -1504,16 +1535,18 @@ export function createCodexService({ db, onFlavorTexts, notify }: {
       data.flavorTexts = normalizeFlavorTexts(data.flavorTexts, {
         rejectPromptExamples: true, enforceDiversity: true, existingReferences,
       });
-      const focus = useCliResearch && !useV2 && !useV3 ? chooseCodexFollowUp({
+      const focus = useCliResearch ? chooseCodexFollowUp({
         mediaType: subject.mediaType,
         coverage: String(parsed?.identifiedAs?.coverage || prior?.identifiedAs?.coverage || ""),
         characters: data.characters,
         signatureMoments: data.signatureMoments,
         flavorTexts: data.flavorTexts,
       }) : null;
-      if (focus && cliResearchResult) {
+      if (focus && (focus === "memories" || cliResearchResult)) {
         const model = aiConfig.cliProxyCodexModel || aiConfig.model;
-        const prompt = buildCodexFollowUpPrompt(subject, focus, summariseForExpansion(data));
+        const known = focus === "memories"
+          ? JSON.stringify(data.flavorTexts.map(m => m.text)) : summariseForExpansion(data);
+        const prompt = buildCodexFollowUpPrompt(subject, focus, known);
         const callId = nextCallId();
         const startedAt = Date.now();
         const shape = {
@@ -1534,14 +1567,8 @@ export function createCodexService({ db, onFlavorTexts, notify }: {
           if (!result || typeof result !== "object") throw new Error("Focused Codex reply was not valid JSON.");
           let accepted = 0;
           if (focus === "memories") {
-            // Per-entry provenance must match actual search receipts. The topic
-            // limiter then removes different phrasings of the same fan joke.
-            const supported = (Array.isArray(result.flavorTexts) ? result.flavorTexts : [])
-              .filter((row: any) => verifiedResearchSource(row?.sourceUrl, extra.sources));
             const before = data.flavorTexts || [];
-            const next = normalizeFlavorTexts([...before, ...supported], {
-              rejectPromptExamples: true, enforceDiversity: true, existingReferences,
-            });
+            const next = supplementMemories(before,result.flavorTexts,extra.sources,v3Result?.knowledge);
             accepted = Math.max(0, next.length - before.length);
             data.flavorTexts = next;
           } else {
@@ -1569,7 +1596,11 @@ export function createCodexService({ db, onFlavorTexts, notify }: {
               accepted++;
             }
           }
-          cliResearchResult.sources = [...new Set([...cliResearchResult.sources, ...extra.sources])];
+          if (cliResearchResult) {
+            cliResearchResult.sources = [...new Set([...cliResearchResult.sources, ...extra.sources])];
+          } else if (accepted) {
+            parsed.sources = [...new Set([...(Array.isArray(parsed.sources) ? parsed.sources : []), ...extra.sources])];
+          }
           recordPayload(callId, "codex", { reply: extra.text });
           recordAiCall({
             ...shape, durationMs: Date.now() - startedAt, httpStatus: 200,

@@ -1,4 +1,4 @@
-import { REFERENCE_RULES } from "./codexReferences";
+import { MEMORY_SEARCH, REFERENCE_RULES } from "./codexReferences";
 /**
  * Codex primary research: one complete dossier call per title. A bounded\n * optional CLIProxy follow-up may repair objectively weak sections.
  *
@@ -407,6 +407,7 @@ WRITE THESE IN THE AUDIENCE'S WORDS, NOT THE CREATOR'S. A fact the creator has c
 
 WHAT THE FANDOM SAYS. The running gag, the affectionate complaint, the meme, the thing everyone who finished it brings up. Record the actual phrasing where there is one — a meme has a canonical wording and paraphrase destroys it. Where there is no fixed phrasing, describe the joke plainly and let the next pass write it.
 
+${MEMORY_SEARCH}
 ${REFERENCE_RULES}
 
 === WHERE TO FIND THEM ===
@@ -496,7 +497,7 @@ And one that is a real quotation and still fails: a line genuinely spoken in the
 
 === HOW MANY ===
 
-Between three and nine. Three is the target to aim for, not a quota to fill by any means — see the paragraph after next about what happens when you cannot reach it honestly.
+Aim for six to nine when sources are abundant. Three is a fallback, never a quota — see the paragraph after next about what happens when you cannot reach it honestly.
 
 The reason for the ceiling is the way these are used: the app shows exactly ONE of them at a time, chosen at random. A weak entry is not diluted by the strong ones around it — it simply gets its own turn on the page, alone, as the only thing the user sees. Nine entries of which four are padding is not a better answer than three, it is a worse one, because nearly half the time it prints the padding.
 
@@ -868,17 +869,18 @@ ${existingSummary.slice(0, 4800)}`;
 ${shared}
 
 RESEARCH GOAL: The existing memories are sparse or repetitive despite abundant coverage.
-Search specifically for quoted in-work lines and distinct audience discussions.
-${REFERENCE_RULES}
-Choose at most 6 short, meaningful memories from distinct topics. A second joke
-about the same vehicle or mechanic is NOT a distinct memory. Do not write parody
-phrases invented for this request. No creator interview or promotional copy is a
-quote from the work. Provide a source URL for every candidate from this search,
-and label its topic; if not verifiable, omit. Fewer than three is acceptable.
+Search a different pool now. Look up transcripts, dialogue databases, scripts
+and quote collections for several speakers or classes. Then search community
+threads for established running jokes. Aim for 6-9 new distinct lines when
+documented. Return ONLY exact in-work quotes or actual fan jokes. Omit plot
+descriptions, indirect dialogue, references, invented memes and press remarks.
+For each candidate supply a specific source URL from this search and the short
+verbatim excerpt containing the exact line. Attribute quotes to the character
+or in-work source, jokes to the community. Prefer fewer to unsupported filler.
 
 Return ONLY JSON:
-{"flavorTexts":[{"text":"","kind":"quote | joke | reference","referenceType":"insider | background | fandom for references","scope":"work",
-"topic":"one concrete underlying subject","attribution":"","why":"","sourceUrl":""}]}`;
+{"flavorTexts":[{"text":"","kind":"quote | joke","scope":"work",
+"topic":"specific subject","attribution":"","why":"","sourceUrl":"","excerpt":""}]}`;
   }
   return `"${subject.title}" (${subjectYear(subject) || ""}) reviews reading sample narrative structure chapters scenes analysis
 

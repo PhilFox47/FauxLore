@@ -1,4 +1,4 @@
-import { REFERENCE_RULES } from "./codexReferences";
+import { MEMORY_SEARCH, REFERENCE_RULES } from "./codexReferences";
  
 import { createHash } from "node:crypto";
 import { verifiedResearchSource } from "./codexQuality";
@@ -19,7 +19,7 @@ export type State = Partial<Record<Phase, Step>>;
 
 export function fingerprint(subject: CodexSubject, model: string, known?: string | null): string {
   return createHash("sha256").update(JSON.stringify({
-    v: CODEX_V2_VERSION, memoryPolicy:3, subject, model, known,
+    v: CODEX_V2_VERSION, memoryPolicy:4, subject, model, known,
   })).digest("hex");
 }
 export function supportedClaim(claim: Claim, receipts: string[]): boolean {
@@ -188,6 +188,7 @@ when verifiable; never invent 0% introductions.
 ${shape}`;
   if (phase === "audience") return `${subject.title} fan favorite iconic dialogue quotes memes reddit forums Easter eggs cultural origins fandom debates
 ${prefix}
+${MEMORY_SEARCH}
 ${REFERENCE_RULES}
 Search fan discussions and genuine in-work quotations separately. Return 0-12
 memories with exceptional work-specific recognition. A REAL ordinary line of

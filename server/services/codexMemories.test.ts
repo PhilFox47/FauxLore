@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import Database from "better-sqlite3";
 import { initSchema } from "../db/schema";
 import { createFlavorLibrary } from "./flavorLibrary";
-import { createCodexService, normalizeFlavorTexts } from "./codex";
+import { createCodexService, normalizeFlavorTexts, supplementMemories } from "./codex";
 
 test("Sovereign is not mistaken for IGN, while IGN coverage is still filtered", () => {
   const memories = normalizeFlavorTexts([
@@ -70,4 +70,26 @@ test("old Codex and library reads hide indirect dialogue without modifying saved
     assert.deepEqual(library.readFor("u").Game.map(m=>m.quote).sort(),flavorTexts.slice(1).map(m=>m.text).sort());
     assert.deepEqual(db.prepare("SELECT data FROM media_codex").get(),{data});
   } finally {db.close();}
+});
+
+test("SWTOR supplement keeps the reviewed debate and adds sourced lines without scene references", async()=>{
+  const {chooseCodexFollowUp}=await import("./codexQuality");
+  const {assembleKnowledge}=await import("./codexV3");
+  const kb=assembleKnowledge({},"SWTOR");
+  const before=[{kind:"reference" as const,text:"Fans disagree over whether Imperial Agent is the best class story.",
+    referenceType:"fandom",why:"Players disagree about class rankings."}];
+  const sourceUrl="https://example.org/dialogue";
+  const lines=["Murder and mayhem await.","Eat lightsaber, jerk!","I am not cute. I am deadly."];
+  const rows=lines.map(text=>({text,kind:"quote",attribution:"Speaker",sourceUrl,excerpt:"Speaker: "+text}));
+  assert.equal(chooseCodexFollowUp({mediaType:"Game",coverage:"moderate",flavorTexts:before}),"memories");
+  const next=supplementMemories(before,[
+    ...rows,...rows,{...rows[0],kind:"reference",text:"The Sith Warrior compliments Baras's lungs."},
+    {...rows[1],text:"An invented line."},
+    {...rows[1],text:"No receipt.",excerpt:"No receipt.",sourceUrl:"https://example.org/other"},
+  ],[sourceUrl],kb);
+  assert.deepEqual(next.map(m=>m.text),[before[0].text,...lines]);
+  assert.equal(normalizeFlavorTexts(next,{enforceDiversity:true}).length,4);
+  assert.deepEqual(kb.entries.map(e=>e.name),lines);
+  assert.deepEqual(kb.sources,[sourceUrl]);
+  assert.deepEqual(supplementMemories(before,rows,[]),before);
 });

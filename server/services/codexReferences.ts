@@ -1,3 +1,14 @@
+export const MEMORY_SEARCH = `Search independently for three pools before selecting memories.
+1. Find exact, short dialogue in transcripts, subtitle archives, dialogue databases,
+or sourced quote collections. Search several speakers, classes, companions and
+routes where applicable. Cite the speaker and the page that shows the exact wording.
+2. Seek actual recurring community jokes in different fan threads. Preserve their wording.
+3. Look for specific real-world connections, fan shorthand and genuine debates.
+For a well-documented work gather 10-15 candidates to aim for 6-9 strong,
+varied memories after filtering. Prioritize several authentic quotes. Each pool
+stands on its own. If references are weak, keep the quotes and jokes. Never
+invent or paraphrase material to reach a count. Only references need referenceType.`;
+
 export const REFERENCE_RULES = `MEMORY SELECTION
 Keep exact, attested in-work words as quote. Reserve joke for an established
 running gag or meme. Search for references across three distinct sources:

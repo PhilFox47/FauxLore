@@ -1,4 +1,4 @@
-import { REFERENCE_RULES } from "./codexReferences";
+import { MEMORY_SEARCH, REFERENCE_RULES } from "./codexReferences";
 
 import { createHash } from "node:crypto";
 import { FACET_SPECS, subjectSeason, subjectYear, type CodexSubject } from "./codexResearch";
@@ -11,7 +11,7 @@ export const V3_PHASES = [
 ] as const;
 export type V3Phase=typeof V3_PHASES[number];
 export const v3Fingerprint=(subject:CodexSubject,model:string,known?:string|null)=>
-  createHash("sha256").update(JSON.stringify({v:3,memoryPolicy:3,subject,model,known})).digest("hex");
+  createHash("sha256").update(JSON.stringify({v:3,memoryPolicy:4,subject,model,known})).digest("hex");
 
 export function v3Prompt(phase:V3Phase, subject:CodexSubject, knowledge:CodexKnowledge,
   missing:ManifestTarget[], known?:string|null):string {
@@ -149,6 +149,7 @@ Entries may use any existing entity area if you have meaningful NEW information,
 but a source-backed fact should not be discarded because it repeats a name.`;
   if(phase==="audience")return `${title} fan shorthand production trivia Easter eggs cultural influences fan debates authentic quotes memes
 ${base}
+${MEMORY_SEARCH}
 ${REFERENCE_RULES}
 Return {"entries":[{"area":"flavorTexts","name":"standalone line",
 "facts":["specific supporting evidence"],"sourceUrls":["https://actual-source-page"],

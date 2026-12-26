@@ -72,6 +72,7 @@ export function chooseCodexFollowUp(data: CodexQualitySubject): FollowUpFocus {
   if (data.coverage === "abundant" && count(data.flavorTexts) < 5) return "memories";
   if (data.mediaType === "Book" && count(data.signatureMoments) <= 3 &&
       count(data.characters) <= 5 && data.coverage !== "thin") return "facts";
+  if (data.coverage === "moderate" && count(data.flavorTexts) < 3) return "memories";
   return null;
 }
 
