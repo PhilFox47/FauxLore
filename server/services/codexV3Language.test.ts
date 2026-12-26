@@ -37,7 +37,7 @@ test("language checks ignore source URLs but find native dialogue and prose",()=
   assert.equal(repaired.identity.sourceUrl,"https://jp.example/日本語");
 });
 
-test("review localizes source-language memories without pretending they are official English quotes",()=>{
+test("review omits unofficial translations instead of creating references",()=>{
   const identity={output:{identity:{title:"Anime",type:"Series",year:2026}},sources:[]};
   const discovery={output:{manifest:[{name:"Nanase Katagiri (片桐 奈々瀬)",area:"characters",priority:"essential"}]},sources:[]};
   const cast={output:{entries:[{area:"characters",name:"Nanase Katagiri (片桐 奈々瀬)",facts:["A central figure"]}]},sources:[]};
@@ -49,8 +49,7 @@ test("review localizes source-language memories without pretending they are offi
   const fixes=[{path:"entries.1.name",english:"Let us talk together."}];
   const after=assembleKnowledge({identity,discovery,cast,audience,review:{output:{rejectedIds:[],reasons:[],languageFixes:fixes},sources:[]}},"Anime");
   assert.equal(collectLanguageIssues(after).length,0);
-  assert.equal(after.entries[1].details.kind,"reference");
-  assert.match(String(after.entries[1].details.why),/not a verified official English quote/);
+  assert.deepEqual(after.entries.map(e=>e.area),["characters"]);
   assert.equal(after.missing.length,0);
 });
 
@@ -63,4 +62,22 @@ test("all research stages require English or original German in Codex output",()
     assert.match(prompt,/ENGLISH/);
     assert.match(prompt,/German/);
   }
+});
+
+test("V3 requires both research receipts and independent selection for references",()=>{
+  const source="https://example.org/fan-art";
+  const entries=[
+    ["Rumi attacks a mannequin at the secret meeting","insider","Comic false alarm"],
+    ["Derpy and Sussie echo the tiger and magpie pairing in Korean folk art.","background","Traditional pairing"],
+    ["Fans still debate the director's cut.","fandom","Reported fan debate"],
+  ].map(([name,referenceType,why],i)=>({area:"flavorTexts",name,details:{kind:"reference",referenceType,why},
+    facts:[why],sourceUrls:[i===2?"https://example.org/unseen":source]}));
+  const audience={output:{entries},sources:[source]};
+  const raw=assembleKnowledge({audience},"Film");
+  const prompt=v3Prompt("review",{title:"Film",mediaType:"Movie"},raw,[]);
+  assert.match(prompt,/Reject plot retellings/);
+  assert.match(prompt,/referenceIds/);
+  const review={output:{rejectedIds:[],reasons:[],referenceIds:raw.entries.slice(1).map(e=>e.id)},sources:[]};
+  const kb=assembleKnowledge({audience,review},"Film");
+  assert.deepEqual(kb.entries.map(e=>e.name),[entries[1].name]);
 });

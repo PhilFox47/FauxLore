@@ -1,3 +1,4 @@
+import { REFERENCE_RULES } from "./codexReferences";
 /**
  * Codex primary research: one complete dossier call per title. A bounded\n * optional CLIProxy follow-up may repair objectively weak sections.
  *
@@ -406,7 +407,7 @@ WRITE THESE IN THE AUDIENCE'S WORDS, NOT THE CREATOR'S. A fact the creator has c
 
 WHAT THE FANDOM SAYS. The running gag, the affectionate complaint, the meme, the thing everyone who finished it brings up. Record the actual phrasing where there is one — a meme has a canonical wording and paraphrase destroys it. Where there is no fixed phrasing, describe the joke plainly and let the next pass write it.
 
-MEMES ARE ONE SIGNAL, NOT THE GOAL. Seek a varied set of genuinely recognizable moments: memorable dialogue, specific gameplay or story experiences, emotional moments, in-world details and fandom jokes. Do not let a frequently repeated joke monopolize the set. At most ONE memory per underlying subject (for example, one vehicle, one villain or one running joke), regardless of wording. If you can find only two strong moments, return two.
+${REFERENCE_RULES}
 
 === WHERE TO FIND THEM ===
 
@@ -429,7 +430,7 @@ DO NOT MINE THE MARKETING OR THE PRESS TOUR. Store pages, press releases, traile
 
 The test is simple and it is the same one as everywhere else here: would somebody who loves this work say this to somebody else who loves it? "Rise as Rook, Dragon Age's newest hero" is copy written to sell a game to a stranger. "It's the most deliberately crafted companion experience we've ever done" is a creative director doing his job at a trade show. Neither is a memory, and neither belongs in this list at all.
 
-AT MOST ONE memory in the whole set may come from outside the work — a production fact, a fandom verdict, a piece of trivia. Everything else must be words from inside it or words its audience says. If you find yourself with two or more entries sourced to interviews, articles or marketing, you have researched the coverage instead of the work: go back to the wiki, the quotes page, and the threads where people are using the lines rather than explaining them.
+Seek distinct insider, background and fandom references where supported.
 
 === IT MUST BELONG TO THIS VERSION ===
 
@@ -448,7 +449,7 @@ BUT ZERO IS ALMOST NEVER THE HONEST ANSWER FOR SOMETHING WITH AN AUDIENCE. A fla
 Avoid anything that only lands if you know the ending, and avoid the crude and the sexual — these get printed above a library page.`,
     nonFiction: `the lines are the real ones: the presenter's catchphrase, the format's stock phrase, the commentator's famous call, the running joke about the show that its viewers all share. Not the name of a segment, a rule or a trophy — what people actually say about it.`,
     keys: ["flavorTexts"],
-    shape: `{"flavorTexts": [{"text": "the line itself, complete and quotable on its own", "kind": "quote | reference | joke", "scope": "work | medium", "topic": "the concrete distinct underlying subject, e.g. name of a character or location", "attribution": "who says it, or where it appears", "why": "at most eight words of context for an archivist — NOT an explanation of the line"}]}`,
+    shape: `{"flavorTexts": [{"text": "the line itself, complete and quotable on its own", "kind": "quote | reference | joke", "referenceType":"insider | background | fandom for references", "scope": "work | medium", "topic": "the concrete distinct underlying subject, e.g. name of a character or location", "attribution": "who says it, or where it appears", "why": "at most eight words of context for an archivist — NOT an explanation of the line"}]}`,
     structureNotes: `=== WHAT MAKES ONE GOOD ===
 
 These get printed alone, in italics, under the title of a library. One line, no context, nothing around it. So:
@@ -505,11 +506,11 @@ TREAT FEWER THAN THREE AS A REASON TO LOOK AGAIN BEFORE YOU STOP, NOT AS A FINIS
 
 NEVER PAD TO REACH THE FLOOR. Never assemble a line from facts because a slot is empty. A fabricated quote is the single worst thing this research can produce, because it will be shown to the user as a real line from something they finished — a short honest answer of one or two lines, or none at all, is always the right choice over an invented third one. The floor is a bar for how hard to look, never a bar for what to write down.
 
-ONE EXCEPTION TO THE USUAL RULE, and only for this section: you MAY rephrase. The notes are raw material, and an inside joke recorded as a flat fact has to be written out as somebody saying it before it is worth printing — "Sam wears women's underwear." becomes "Did you know Sam Winchester wears women's underwear?". That is writing, not inventing. What you must NOT do is add a memory the notes do not support, or alter the wording of anything the notes give as a direct quotation: a quote and a meme both have exact wording and it is reproduced character for character, never tidied, translated or trimmed.
+${REFERENCE_RULES}
 
 "text" must be a complete utterance — something a person says. A bare noun phrase is a glossary headword, not a line: if an entry reads like the title of a topic ("The Waiting Room", "Crimson Chronovium", "The 35 GB DLC"), either the notes contain the actual line and you should use that instead, or they do not and the entry must be dropped.
 If "text" only makes sense once "why" is read, the entry is wrong. Fix it or drop it.
-"kind" is decided by where the words came from: from inside the work is "quote", something known about the work is "reference", something the fandom says is "joke". A meme follows the same rule — "One does not simply walk into Mordor." is a quote that became a meme, "Togashi is on hiatus again." is a joke its readers wrote.
+"kind" is decided by where the words came from: from inside the work is "quote", a supported insider, background or fandom connection is "reference", an established gag is "joke". A meme follows the same rule — "One does not simply walk into Mordor." is a quote that became a meme, "Togashi is on hiatus again." is a joke its readers wrote.
 "attribution" is optional and omitted when the notes do not name a speaker. "scope" is "work" unless the notes marked the line as being about the format rather than the work; a "medium" line names no title and no character, and never carries an attribution.`,
   },
 };
@@ -748,7 +749,7 @@ IF THIS IS NOT FICTION — a reality or competition show, a documentary, a podca
 
 You are the Codex Archivist of FauxLore. Research ONE work thoroughly and return ONE complete reference dossier on it.
 
-LANGUAGE: Output all Codex prose, names (using official English names or Latin-letter romanizations), descriptors and Memories in ENGLISH. Authentic original German dialogue may remain in German for German-language works. Japanese and other foreign-language sites are fine as research sources, but do NOT copy non-Latin script into the JSON. For memories use a documented English-localized quote, otherwise describe the moment in English as kind="reference", never fabricate a verbatim translation. Retain genuine names and source URLs.
+LANGUAGE: Output all Codex prose, names (using official English names or Latin-letter romanizations), descriptors and Memories in ENGLISH. Authentic original German dialogue may remain in German for German-language works. Japanese and other foreign-language sites are fine as research sources, but do NOT copy non-Latin script into the JSON. For memories use a documented English-localized quote, otherwise omit the line, never fabricate a verbatim translation. Retain genuine names and source URLs.
 
 THE WORK: "${title}"${year ? ` (${year})` : ""}${identity?.creator ? `, by ${identity.creator}` : ""} — ${TYPE_BRIEF[subject.mediaType] || `a ${subject.mediaType}`}.${
     aka.length ? `\nALSO KNOWN AS: ${aka.join(" · ")} — search under these too, especially the original-language title, where the detailed material usually is.` : ""
@@ -855,7 +856,7 @@ export function buildCodexFollowUpPrompt(
   const scope = versionScope(subject);
   const shared = `Research exactly ${identity}.${scope}
 The work has an existing Codex. Do NOT fabricate quotes, characters, events or sources.
-Write all new content in ENGLISH, except authentic original German quotes for German-language works. Native Japanese script belongs only in source pages, not in the output. Use established romanized names. If no authoritative English quote translation exists, write an English reference rather than inventing one.
+Write all new content in ENGLISH, except authentic original German quotes for German-language works. Native Japanese script belongs only in source pages, not in the output. Use established romanized names. If no authoritative English quote translation exists, omit that quote.
 Prefer original-language and specialist pages when applicable; give only material clearly
 supported by pages found in this search. Preserve the distinction between the original
 work and any adaptation, sequel, remaster or other title. Avoid late-story spoilers.
@@ -868,16 +869,15 @@ ${shared}
 
 RESEARCH GOAL: The existing memories are sparse or repetitive despite abundant coverage.
 Search specifically for quoted in-work lines and distinct audience discussions.
-Choose at most 6 short, meaningful memories from DIFFERENT subjects or situations:
-a line of dialogue, a memorable scene, a recurrent player experience, a distinctive
-character interaction, and one well-attested meme if there is one. A second joke
+${REFERENCE_RULES}
+Choose at most 6 short, meaningful memories from distinct topics. A second joke
 about the same vehicle or mechanic is NOT a distinct memory. Do not write parody
 phrases invented for this request. No creator interview or promotional copy is a
 quote from the work. Provide a source URL for every candidate from this search,
 and label its topic; if not verifiable, omit. Fewer than three is acceptable.
 
 Return ONLY JSON:
-{"flavorTexts":[{"text":"","kind":"quote | joke | reference","scope":"work",
+{"flavorTexts":[{"text":"","kind":"quote | joke | reference","referenceType":"insider | background | fandom for references","scope":"work",
 "topic":"one concrete underlying subject","attribution":"","why":"","sourceUrl":""}]}`;
   }
   return `"${subject.title}" (${subjectYear(subject) || ""}) reviews reading sample narrative structure chapters scenes analysis

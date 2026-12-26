@@ -70,7 +70,7 @@ const DETAILS = new Set([
   "abilities","personality","relationships","status","nature","motivation",
   "methods","opposedTo","material","purpose","significance","owner","origin",
   "region","atmosphere","whatHappensThere","opposes","goal","symbol","colors",
-  "members","category","kind","scope","topic","attribution","why",
+  "members","category","kind","referenceType","scope","topic","attribution","why",
   "chronology","participants","consequences","optional","location",
   "visualDesign","themes",
 ]);
@@ -206,6 +206,7 @@ export function toCodexData(kb:CodexKnowledge):CodexData {
   core.flavorTexts=entities("flavorTexts").map(e=>({
     text:e.name,kind:(["quote","reference","joke"].includes(value(e.details.kind))?
       e.details.kind:"reference") as CodexFlavorText["kind"],scope:"work",
+    referenceType:value(e.details.referenceType)||undefined,
     attribution:value(e.details.attribution)||undefined,
     topic:value(e.details.topic)||undefined,why:value(e.details.why)||undefined,
   }));

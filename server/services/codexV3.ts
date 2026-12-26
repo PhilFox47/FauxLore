@@ -1,3 +1,4 @@
+import { hasReferenceContext } from "./codexReferences";
 
 import type { Db } from "../context";
 import { nanoGenerateText, parseJsonLoose, type AiConfig } from "../lib/ai";
@@ -120,18 +121,19 @@ export function assembleKnowledge(state:State,workTitle:string):CodexKnowledge {
       remaining.slice(0,5).map(x=>x.path).join(", ")
     );
   }
-  // Translated original-language dialogue is a reference, not an authenticated
-  // verbatim English quotation. Keep its meaning without misattribution.
-  for(let i=0;i<entries.length;i++){
-    if(entries[i].area!=="flavorTexts" || !hasUnwantedScript(entries[i].name))continue;
-    const repaired=localized.entries[i];
-    if(!repaired)continue;
-    repaired.details={...repaired.details,kind:"reference",
-      why:[typeof repaired.details.why==="string"?repaired.details.why:"",
-        "English rendering of original-language dialogue; not a verified official English quote."]
-        .filter(Boolean).join(" ")};
-  }
-  localized.entries=excludeReviewedErrors(localized.entries,state.review.output);
+  // Translation repairs are indexed by the original array. Filter only after
+  // applying them, so an unofficial gloss never becomes a display memory.
+  const selected = new Set(Array.isArray(state.review.output?.referenceIds)
+    ? state.review.output.referenceIds : []);
+  const reviewed = localized.entries.filter((entry,i) => {
+    if (entry.area !== "flavorTexts") return true;
+    if (hasUnwantedScript(entries[i].name)) return false;
+    const {kind} = entry.details;
+    if (kind === "quote" || kind === "joke") return true;
+    return kind === "reference" && selected.has(entry.id) &&
+      entry.sourceStatus === "verified" && hasReferenceContext(entry.details);
+  });
+  localized.entries=excludeReviewedErrors(reviewed,state.review.output);
   localized.missing=missingManifest(localized.manifest,localized.entries);
   localized.notes=localized.missing.length?[
     `Coverage manifest still lacks ${localized.missing.length} named target(s); no unsupported filler was fabricated.`

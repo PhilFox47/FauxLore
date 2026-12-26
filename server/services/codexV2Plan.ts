@@ -1,3 +1,4 @@
+import { REFERENCE_RULES } from "./codexReferences";
  
 import { createHash } from "node:crypto";
 import { verifiedResearchSource } from "./codexQuality";
@@ -9,7 +10,7 @@ export const CODEX_V2_PHASES = ["identity", "narrative", "entities", "audience",
 export type Phase = typeof CODEX_V2_PHASES[number];
 export interface Claim {
   id: string; section: string; fact: string; sourceUrl: string;
-  name?: string; kind?: string; topic?: string; attribution?: string; why?: string;
+  name?: string; kind?: string; referenceType?: string; topic?: string; attribution?: string; why?: string;
   introducedAt?: string; introducedPct?: number;
   details?: Record<string, unknown>;
 }
@@ -18,7 +19,7 @@ export type State = Partial<Record<Phase, Step>>;
 
 export function fingerprint(subject: CodexSubject, model: string, known?: string | null): string {
   return createHash("sha256").update(JSON.stringify({
-    v: CODEX_V2_VERSION, subject, model, known,
+    v: CODEX_V2_VERSION, memoryPolicy:2, subject, model, known,
   })).digest("hex");
 }
 export function supportedClaim(claim: Claim, receipts: string[]): boolean {
@@ -83,14 +84,16 @@ export function narrowDossier(dossier: CodexData, claims: Claim[]): CodexData {
       const claim = evidence.get(key);
       if (!claim || seen.has(key)) continue;
       seen.add(key);
-      rows.push(withEvidence(item, claim));
+      rows.push(withEvidence(section === "flavorTexts" ? {
+        ...item, kind:claim.kind || item.kind, referenceType:claim.referenceType, why:claim.why || item.why,
+      } : item, claim));
     }
     for (const [key, claim] of evidence) {
       if (seen.has(key)) continue;
       seen.add(key);
       if (section === "flavorTexts") {
         rows.push(withEvidence({
-          text: claim.fact, kind: claim.kind || "reference", scope: "work",
+          text: claim.fact, kind: claim.kind || "reference", referenceType:claim.referenceType, scope: "work",
           attribution: claim.attribution, why: claim.why, topic: claim.topic,
         }, claim));
       } else if (section === "terminology") {
@@ -145,7 +148,7 @@ No sequel-only characters, sequel gameplay, remasters or other seasons.
 Source references MUST link to the specific actual page supporting each claim,
 not merely a domain from search results. The facts will eventually feed an AI
 generator, so false facts are worse than missing facts. Avoid ending spoilers.
-Write all returned Codex content in ENGLISH, except authentic original German quotes for German works. Research foreign-language sources if helpful, but output Latin-letter names (established romanizations), never Japanese script or other foreign-script prose. Use a documented English translation for a direct quote, otherwise an English descriptive reference, not a made-up literal translation.\nReturn ONLY valid JSON, no prose or markdown.`;
+Write all returned Codex content in ENGLISH, except authentic original German quotes for German works. Research foreign-language sources if helpful, but output Latin-letter names (established romanizations), never Japanese script or other foreign-script prose. Use a documented English translation for a direct quote, otherwise omit the line.\nReturn ONLY valid JSON, no prose or markdown.`;
   if (phase === "identity") return `${scope} first release original creator developer publisher year remake sequel differences
 ${common}
 Identify exactly which work this is, what is excluded (sequels, adaptations,
@@ -160,7 +163,7 @@ ${common}`;
 "fact":"concrete supported observation or EXACT quote",
 "sourceUrl":"https://actual-supporting-page","name":"canonical entity name if relevant",
 "kind":"quote | reference | joke if a memory",
-"topic":"specific subject if a memory","attribution":"who said it"}]}`;
+"referenceType":"insider | background | fandom for references","why":"evidence of the connection","topic":"specific subject if a memory","attribution":"who said it"}]}`;
   if (phase === "narrative") return `${subject.title} story narrative pacing themes mechanics design production reviews
 ${prefix}
 Research the WORK ITSELF, not just its press announcement. Seek 10-35 distinct,
@@ -183,8 +186,9 @@ dictionary of supported CodexEntity fields (appearance, role, affiliation,
 personality, atmosphere, purpose, etc). Include introducedAt/introducedPct ONLY
 when verifiable; never invent 0% introductions.
 ${shape}`;
-  if (phase === "audience") return `${subject.title} fan favorite iconic dialogue quotes memes reddit forums memorable moments
+  if (phase === "audience") return `${subject.title} fan favorite iconic dialogue quotes memes reddit forums Easter eggs cultural origins fandom debates
 ${prefix}
+${REFERENCE_RULES}
 Search fan discussions and genuine in-work quotations separately. Return 0-12
 memories with exceptional work-specific recognition. A REAL ordinary line of
 dialogue is not automatically a strong memory. Distinct topics, at most ONE
@@ -199,7 +203,7 @@ ${shape}`;
     id: c.id,
     section: c.section,
     label: (c.name || c.fact).slice(0, 75),
-    context: c.fact.slice(0, 110),
+    context: c.fact.slice(0, 110), kind:c.kind, referenceType:c.referenceType, why:c.why,
   }));
   return `QUICK PLAUSIBILITY REVIEW for ${subject.title} (${subjectYear(subject) || ""}, ${subject.mediaType}).
 Scope: ${JSON.stringify(state.identity?.output || {}).slice(0, 1200)}
@@ -212,6 +216,8 @@ context, lack of a second citation, subjective importance, or unfamiliarity.
 Return ONLY a short blacklist of demonstrably wrong IDs and a specific reason
 for each rejection. No approvedIds or per-claim votes. If nothing is CLEARLY
 wrong, return {"rejectedIds":[],"reasons":[]}.
+For reference memories also blacklist simple scene retellings. Check for
+specific insider usage, a real background connection or a recurring fan debate.
 CANDIDATES (${candidates.length}):
 ${JSON.stringify(candidates)}
 JSON ONLY: {"rejectedIds":["e_4"],"reasons":[{"id":"e_4","reason":"Appears in a sequel, not the original game."}],

@@ -12,7 +12,7 @@ test("Sovereign is not mistaken for IGN, while IGN coverage is still filtered", 
   const external = normalizeFlavorTexts([
     { text: "This is something an IGN journalist said in a review.", kind: "quote", scope: "work", attribution: "IGN review" },
   ], { enforceDiversity: true });
-  assert.equal(external[0]?.kind, "reference");
+  assert.deepEqual(external, []);
 });
 
 test("Mass Effect sample keeps a real quote and one diverse Mako memory", () => {
@@ -26,4 +26,23 @@ test("Mass Effect sample keeps a real quote and one diverse Mako memory", () => 
   assert.equal(memories.filter(m => m.kind === "quote").length, 2);
   assert.ok(memories.some(m => m.text.includes("cliff face")));
   assert.ok(!memories.some(m => m.text === "BOOM"));
+});
+
+test("fresh references need a documented connection, older libraries remain readable",()=>{
+  const scenes = ["Rumi attacks a mannequin at the secret meeting","Zoey's eyes turn into popcorn",
+    "The tiger and the stubborn plant pot"].map(text=>({text,kind:"reference",why:"A visual gag."}));
+  assert.equal(normalizeFlavorTexts(scenes).length,3);
+  assert.deepEqual(normalizeFlavorTexts(scenes,{enforceDiversity:true}),[]);
+  const expanded = normalizeFlavorTexts(scenes,{
+    enforceDiversity:true,existingReferences:new Set([scenes[0].text]),
+  });
+  assert.deepEqual(expanded.map(m=>m.text),[scenes[0].text]);
+  const valid = ["insider","background","fandom"].map((referenceType,i)=>({
+    text:["The red door club strikes again.","The station clock borrows its face from a 1920 railway poster.",
+      "Fans still disagree over whether the narrator ever left home."][i],
+    kind:"reference",scope:"work",referenceType,topic:referenceType,
+    why:["Fan shorthand for failed speedruns","Production sketch commentary","Recurring ending debate"][i],
+  }));
+  const options={enforceDiversity:true};
+  assert.deepEqual(normalizeFlavorTexts(normalizeFlavorTexts(valid,options),options),valid);
 });

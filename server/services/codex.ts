@@ -1,3 +1,4 @@
+import { hasReferenceContext } from "./codexReferences";
 import { v4 as uuidv4 } from "uuid";
 import type { Db } from "../context";
 import { getAiConfig, nanoGenerateText, parseJsonLoose, type AiConfig } from "../lib/ai";
@@ -134,6 +135,7 @@ export interface CodexTerm {
 export interface CodexFlavorText {
   text: string;
   kind?: FlavorKind;
+  referenceType?: string;
   /**
    * Whether this belongs to the work or to the format.
    *
@@ -285,20 +287,12 @@ const OUTSIDE_THE_WORK = new RegExp(
 
 export function normalizeFlavorTexts(
   value: any,
-  opts: { rejectPromptExamples?: boolean; enforceDiversity?: boolean } = {},
+  opts: { rejectPromptExamples?: boolean; enforceDiversity?: boolean; existingReferences?: ReadonlySet<string> } = {},
 ): CodexFlavorText[] {
   if (!Array.isArray(value)) return [];
   const out: CodexFlavorText[] = [];
   const seen = new Set<string>();
   let medium = 0;
-  /**
-   * How many memories may come from outside the work.
-   *
-   * One, matching the brief. A production fact or a settled fandom verdict earns
-   * its place; four of them mean the coverage was researched instead of the work.
-   */
-  let outside = 0;
-
   // Only freshly researched memories are re-ranked. Existing curated library
   // entries keep their hand-selected order and aren't silently rewritten.
   const candidates = opts.enforceDiversity
@@ -336,32 +330,16 @@ export function normalizeFlavorTexts(
     if (isMedium && medium >= MAX_MEDIUM_FLAVOR_TEXTS) continue;
     if (isMedium) medium++;
 
-    /**
-     * Anything sourced to the press tour is not a quote, and only one of them
-     * gets in at all.
-     *
-     * A line the marketing wrote or a director said at a showcase can be a
-     * `reference` — a fact about the work — but it is never a `quote`, because
-     * nothing said ABOUT a work is inside it. Demoting rather than dropping
-     * keeps the genuinely interesting production fact; the cap stops the list
-     * turning into a press kit.
-     */
     const attributionRaw = String(row?.attribution ?? "").trim();
-    let finalKind = kind;
-    if (!isMedium && attributionRaw && OUTSIDE_THE_WORK.test(attributionRaw)) {
-      if (outside >= 1) {
-        console.warn(`[codex] Dropped a flavor text sourced outside the work: "${text}" (${attributionRaw})`);
-        continue;
-      }
-      outside++;
-      if (finalKind === "quote") {
-        console.warn(`[codex] Refiled a flavor text as a reference — it is not from inside the work: "${text}" (${attributionRaw})`);
-        finalKind = "reference";
-      }
-    }
+    if (kind === "quote" && OUTSIDE_THE_WORK.test(attributionRaw)) continue;
+    // Previously saved libraries predate referenceType. Require it only for
+    // new research, and retain it across repeated normalization and merges.
+    if (kind === "reference" && opts.enforceDiversity && !hasReferenceContext(row) &&
+        !opts.existingReferences?.has(text)) continue;
 
     seen.add(key);
-    const entry: CodexFlavorText = { text, kind: finalKind, scope: isMedium ? "medium" : "work" };
+    const entry: CodexFlavorText = { text, kind, scope: isMedium ? "medium" : "work" };
+    if (kind === "reference" && hasReferenceContext(row)) entry.referenceType = row.referenceType;
     const attribution = attributionRaw;
     const why = String(row?.why ?? "").trim();
     // Nobody in particular says a format line, so an attribution on one is the
@@ -1513,11 +1491,14 @@ export function createCodexService({ db, onFlavorTexts, notify }: {
         console.log(`[codex] Expansion added ${after - before} entr${after - before === 1 ? "y" : "ies"} to "${subject.title}" (${before} -> ${after}).`);
       }
 
+      const existingReferences = new Set((prior?.flavorTexts || [])
+        .filter(memory => memory.kind === "reference").map(memory => memory.text));
+
       // Quality gates happen after the main dossier (and any manual expansion)
       // but before it is persisted. Only CLIProxyAPI can afford the bounded
       // extra native search; NanoGPT's metered deep-search behavior stays intact.
       data.flavorTexts = normalizeFlavorTexts(data.flavorTexts, {
-        rejectPromptExamples: true, enforceDiversity: true,
+        rejectPromptExamples: true, enforceDiversity: true, existingReferences,
       });
       const focus = useCliResearch && !useV2 && !useV3 ? chooseCodexFollowUp({
         mediaType: subject.mediaType,
@@ -1555,7 +1536,7 @@ export function createCodexService({ db, onFlavorTexts, notify }: {
               .filter((row: any) => verifiedResearchSource(row?.sourceUrl, extra.sources));
             const before = data.flavorTexts || [];
             const next = normalizeFlavorTexts([...before, ...supported], {
-              rejectPromptExamples: true, enforceDiversity: true,
+              rejectPromptExamples: true, enforceDiversity: true, existingReferences,
             });
             accepted = Math.max(0, next.length - before.length);
             data.flavorTexts = next;
@@ -1639,7 +1620,7 @@ export function createCodexService({ db, onFlavorTexts, notify }: {
       // The only place the prompt-example guard applies: this IS the model's
       // fresh output, so an example coming back is leakage rather than library.
       if (data.flavorTexts) data.flavorTexts = normalizeFlavorTexts(data.flavorTexts, {
-        rejectPromptExamples: true, enforceDiversity: true,
+        rejectPromptExamples: true, enforceDiversity: true, existingReferences,
       });
 
       data.identifiedAs = identity;

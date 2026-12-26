@@ -1,3 +1,4 @@
+import { REFERENCE_RULES } from "./codexReferences";
 
 import { createHash } from "node:crypto";
 import { FACET_SPECS, subjectSeason, subjectYear, type CodexSubject } from "./codexResearch";
@@ -10,7 +11,7 @@ export const V3_PHASES = [
 ] as const;
 export type V3Phase=typeof V3_PHASES[number];
 export const v3Fingerprint=(subject:CodexSubject,model:string,known?:string|null)=>
-  createHash("sha256").update(JSON.stringify({v:3,subject,model,known})).digest("hex");
+  createHash("sha256").update(JSON.stringify({v:3,memoryPolicy:2,subject,model,known})).digest("hex");
 
 export function v3Prompt(phase:V3Phase, subject:CodexSubject, knowledge:CodexKnowledge,
   missing:ManifestTarget[], known?:string|null):string {
@@ -43,8 +44,7 @@ LANGUAGE POLICY (MANDATORY FOR ALL JSON FIELDS, NOT JUST THE SUMMARY):
   romanizations in Latin letters. NEVER append original Japanese spellings in
   parentheses, including in "name", "relatesTo", credits or inventory.
 - Memories: seek an attested English-localized quotation. If the exact English
-  wording cannot be confirmed, use a concise English REFERENCE describing the
-  recognizable moment, set details.kind="reference", NOT a made-up direct quote.
+  wording cannot be confirmed, omit the line. Never convert it to a reference.
 - Keep genuine German-language quotations unchanged when they suit the work.
 - Preserve factual meaning and provenance; do not invent canonical translations.
 - Source URLs can retain their original spelling/encoding because they are
@@ -147,23 +147,15 @@ Return JSON {"core":{"distinctive":"","soundAndMusic":"","artStyle":{},
 "entries":[],"sources":["https://page-if-used"]}.
 Entries may use any existing entity area if you have meaningful NEW information,
 but a source-backed fact should not be discarded because it repeats a name.`;
-  if(phase==="audience")return `${title} fan quotes beloved scenes memorable lines inside jokes reddit forum iconic
+  if(phase==="audience")return `${title} fan shorthand production trivia Easter eggs cultural influences fan debates authentic quotes memes
 ${base}
-Research the actual experience and fandom, not press copy. Distinguish DIRECT
-QUOTES from fan references/jokes. Authentic wording matters; do not manufacture
-quotes from a novel without reliable source. Prefer multiple distinct topics
-and recognizable moments. Store ALL good candidates in the knowledge base;
-the UI's handful of library-header quotes are a separate presentation choice,
-not a research cap. Every candidate should stand alone and be recognizable.
-If nothing genuinely documented exists, return empty entries.
-Return ${entry} using only area "flavorTexts".
-In "name" store the English (or appropriate original German) memorable line.
-Use a verified official English translation for kind="quote". If the only
-known original is Japanese or another language, give an English explanatory
-reference (kind="reference"), never untranslated text or a fabricated quote.
-"facts" explain why it matters;
-"details" include kind (quote|reference|joke), attribution, topic, why.
-Do not copy prompt examples.`;
+${REFERENCE_RULES}
+Return {"entries":[{"area":"flavorTexts","name":"standalone line",
+"facts":["specific supporting evidence"],"sourceUrls":["https://actual-source-page"],
+"details":{"kind":"quote | reference | joke","attribution":"speaker if applicable",
+"topic":"distinct subject","why":"specific context","referenceType":"insider | background | fandom"}}]}.
+Only references need referenceType. Keep all strong distinct candidates. Empty entries are valid.
+`;
   if(phase==="coverage")return `${title} exact missing character location item event research
 ${base}
 The existing work inventory contains these important items NOT YET DOCUMENTED:
@@ -176,23 +168,28 @@ Return ${entry} for any relevant area except flavorTexts, plus {"sources":[]}
 if helpful. Output should have a top-level entries array.`;
   const languageIssues=collectLanguageIssues(knowledge);
   const candidates=knowledge.entries.map(e=>({id:e.id,area:e.area,
-    name:e.name,facts:e.facts.slice(0,2).map(x=>x.slice(0,165))}));
+    name:e.name,...(e.area==="flavorTexts"?{details:e.details}:{}),facts:e.facts.slice(0,2).map(x=>x.slice(0,165))}));
   return `${scope}\nThis is a FAST NO-WEB SANITY REVIEW, not exhaustive fact-checking
 or an editorial rewrite. All records were collected in research already.
-Keep EVERYTHING by default. Reject ONLY obvious wrong-work canon, sequel-only
+Keep ordinary factual records by default. Reject ONLY obvious wrong-work canon, sequel-only
 figures, impossible contradictions or obviously forged attributions.
 Give a clear short reason for every explicitly rejected ID.
-Omitted IDs remain ACCEPTED. Do not trim for length, reading quality, or
+Omitted non-reference IDs remain ACCEPTED. Do not trim for length, reading quality, or
 lack of a perfectly matching citation. If unsure, leave it.
+Separate selection for flavorTexts only:
+${REFERENCE_RULES}
+List ONLY qualifying reference IDs in referenceIds. Review the displayed name
+on its own first. Even a true, correctly labeled scene recap must be excluded.
+Keep quote and joke IDs out of referenceIds. Return [] when none qualify.
 ITEMS: ${JSON.stringify(candidates)}
 ADDITIONAL LANGUAGE-ONLY REPAIR (do NOT research or rewrite everything):
 The previous native-search phases may have copied non-Latin original language
 text. Provide an ENGLISH rendering for EACH of these field paths, preserving
 proper names by their established Latin-letter spelling. For Japanese-only
 dialogue with no verified published English wording, render it as a brief
-English descriptive reference, NOT a purported verbatim quote. If a field
+English gloss for review only. It will be omitted from memories. If a field
 is a credit/name, romanize it when reliably possible. Include ALL paths below
 in "languageFixes", even when there are no obvious factual errors.
 LANGUAGE ISSUES: ${JSON.stringify(languageIssues)}
-JSON ONLY {"rejectedIds":[],"reasons":[],"languageFixes":[{"path":"entries.0.name","english":"English rendering"}]}`;
+JSON ONLY {"referenceIds":[],"rejectedIds":[],"reasons":[],"languageFixes":[{"path":"entries.0.name","english":"English rendering"}]}`;
 }
