@@ -647,3 +647,18 @@ knowledge persists for subsequent tasks. A comprehensive V3 run can take
 10-15 minutes or more, depending on the title and gateway. The current
 offline tests cover checkpoint recovery and data preservation; genuine Sol
 quality and usage still require real local gateway tests.
+
+## Minigames
+
+Open **Explore → Minigames** at `/minigames`. Free play shuffles the library on each run. Daily uses a repeatable shuffle per account, format and game variant until 05:00 local time. Changes to eligible titles can change the daily puzzle. Results count when you select **See results**. SQLite keeps personal records and best in-game streaks across modes. Scores are self-reported by the browser and grant no RPG rewards.
+
+- **Echoes** and **Did I Really Say That?** use title-specific Codex memories and your own journal thoughts respectively. Each available hint costs 15 points. A line shared by several works is excluded.
+- **Lorele** compares guesses against the hidden work. Scroll sideways to see every comparison.
+- **ChronoLore** starts with two anchors. Choose the gap where a new title fits. Ties work in either order. Completion uses dated status changes.
+- **Cover-Up** sharpens the cover after each miss or manual reveal.
+- **Higher or Lower** continues until a miss. Pairs always have two known, unequal values.
+- **The Lorekeeper’s Riddle** reveals up to five names from the work’s Codex.
+
+Echoes and Riddle draw from existing Codexes for Completed, Extras and Caught Up entries. No additional AI research runs. The journal quiz displays private writing on screen.
+
+Run the game and API tests with `npx tsx --test src/lib/minigames.test.ts server/routes/minigames.test.ts`.

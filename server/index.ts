@@ -44,6 +44,7 @@ import { registerImportantPeopleRoutes } from "./routes/importantPeople";
 import { registerRecapRoutes } from "./routes/recaps";
 import { registerWrappedRoutes } from "./routes/wrapped";
 import { registerAiRoutes } from "./routes/ai";
+import { registerMinigameRoutes } from "./routes/minigames";
 import { registerCodexRoutes } from "./routes/codex";
 import { registerFlavorTextRoutes } from "./routes/flavorTexts";
 import { registerArtifactRoutes } from "./routes/artifacts";
@@ -271,6 +272,7 @@ async function startServer() {
   registerRecapRoutes(app, ctx);
   registerWrappedRoutes(app, ctx);
   registerAiRoutes(app, ctx);
+  registerMinigameRoutes(app, ctx);
   registerCodexRoutes(app, ctx);
   registerFlavorTextRoutes(app, ctx);
   registerArtifactRoutes(app, ctx);

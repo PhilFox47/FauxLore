@@ -291,6 +291,16 @@ export function initSchema(db: Db) {
       FOREIGN KEY(mediaId) REFERENCES media(id) ON DELETE CASCADE
     );
 
+    -- Personal arcade results. The run ID makes score retries idempotent.
+    CREATE TABLE IF NOT EXISTS minigame_runs (
+      userId TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      runId TEXT NOT NULL,
+      game TEXT NOT NULL,
+      score INTEGER NOT NULL,
+      streak INTEGER NOT NULL,
+      PRIMARY KEY(userId, runId)
+    );
+
     -- One researched dossier per title, shared by auto-tagging, enemy generation
     -- and item generation. Identity is the title+type (titleKey), not the media
     -- row, so re-runs share one Codex and a Codex researched while adding an

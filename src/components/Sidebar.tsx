@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, BarChart3, Settings, X, Presentation, BookOpen, Dice5, Shield, Flame, Gem, Globe, Skull, CalendarClock, LogOut, Gamepad2, Book, Headphones, MessagesSquare, Library, Tv, Clapperboard, BookImage, Trophy, MapPin, History } from 'lucide-react';
+import { Joystick, LayoutDashboard, BarChart3, Settings, X, Presentation, BookOpen, Dice5, Shield, Flame, Gem, Globe, Skull, CalendarClock, LogOut, Gamepad2, Book, Headphones, MessagesSquare, Library, Tv, Clapperboard, BookImage, Trophy, MapPin, History } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useMediaContext } from '../contexts/MediaContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -28,6 +28,7 @@ export function Sidebar({ onCloseMobile, onOpenSettings }: { onCloseMobile?: () 
   ];
 
   const exploreItems = [
+    { name: 'Minigames', path: '/minigames', icon: Joystick },
     { name: 'Atlas', path: '/atlas', icon: MapPin },
     { name: 'Universes', path: '/universes', icon: Globe },
     { name: 'Graveyard', path: '/graveyard', icon: Skull },
