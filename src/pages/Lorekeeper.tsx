@@ -1217,7 +1217,8 @@ function QuestCard({
   };
 
   const dynTitle = dynTitleCached || quest.title;
-  const dynDesc = dynDescCached || quest.description;
+  const staleYearlyDescription = quest.type === 'yearly' && originalStrCached !== quest.title + "|" + quest.description;
+  const dynDesc = staleYearlyDescription ? quest.description : dynDescCached || quest.description;
 
   const showLoading = isRerolling || isGenerating;
 

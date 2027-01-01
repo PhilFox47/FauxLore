@@ -292,7 +292,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
          ...prev,
          yearlyGoals: {
            ...prev.yearlyGoals,
-           [key]: isNaN(numValue) ? 0 : numValue
+           [key]: isNaN(numValue) ? 0 : Math.ceil(numValue)
          }
        }));
     } else if (name.startsWith('diff__')) {
@@ -1006,7 +1006,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                 <div className="flex items-center justify-between pb-2 border-b border-white/5">
                   <h3 className="text-sm font-semibold text-zinc-300 uppercase tracking-widest">RPG Progression System</h3>
                 </div>
-                <p className="text-xs text-zinc-500 mb-2">Each January 1 at 05:00 local time, goals reset to 90% of last year's recorded progress. Total uses actual Master Pages across all formats. You can adjust goals for this year. Zero hides a yearly quest.</p>
+                <p className="text-xs text-zinc-500 mb-2">Each January 1 at 05:00 local time, goals reset to 90% of last year's recorded progress, rounded up to whole units. Total uses actual Master Pages across all formats. You can adjust goals for this year. Zero hides a yearly quest.</p>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {Object.entries({
@@ -1025,7 +1025,7 @@ export function SettingsModal({ onClose }: SettingsModalProps) {
                       <input 
                         type="number"
                         name={`yearly__${key}`}
-                        min="0" step="0.01" placeholder="Sum of media goals"
+                        min="0" step="1" placeholder="Sum of media goals"
                         value={formData.yearlyGoals[key as keyof typeof formData.yearlyGoals] ?? ''}
                         onChange={handleChange}
                         className="input-field" 

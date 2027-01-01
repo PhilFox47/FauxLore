@@ -54,7 +54,22 @@ test('all eight units, actual runtime and modifiers, and missed years',()=>{
   db.exec("UPDATE media SET runtimeMinutes=100,storyHeavyModifier=2");
   for (const type of MEDIA_TYPES) log.run(type,'2027-06-01',getMetricForType(type),5,0);
   const saved = rollYearlyGoals(db,'a','UTC',new Date('2028-03-01'));
-  for (const type of MEDIA_TYPES) assert.equal(saved[type],4.5);
-  assert.equal(saved.Total,(24+48+30+40+40+1+5+20)*5*0.9);
+  for (const type of MEDIA_TYPES) assert.equal(saved[type],5);
+  assert.equal(saved.Total,Math.ceil((24+48+30+40+40+1+5+20)*5*0.9));
+  db.close();
+});
+
+test('existing 2027 targets round up once, preserving history, zero and manual overrides', () => {
+  const {db} = fixture();
+  const old = {year:2027, Game:1044.06, Book:1447.2, Movie:41.4, Manga:0, Comic:120, Total:18000.01, history:{2026:{Game:20.5}}};
+  db.prepare("UPDATE settings SET yearlyGoals=? WHERE userId='a'").run(JSON.stringify(old));
+  const read = () => rollYearlyGoals(db,'a','UTC',new Date('2027-01-02'));
+  const rounded = read();
+  assert.deepEqual(rounded, {...old, Game:1045, Book:1448, Movie:42, Total:18001});
+  const changes = () => db.prepare("SELECT total_changes()").pluck().get();
+  const before = changes();
+  assert.deepEqual(read(), rounded);
+  assert.equal(changes(), before);
+  assert.equal(mergeGoalEdits(rounded,{year:2027,Game:5.1}).Game,6);
   db.close();
 });

@@ -15,7 +15,14 @@ export function rollYearlyGoals(db: Db, userId: string, zone: string, now = new 
   const yearOf = (date: Date) => Number(calendar.format(date.getTime() - 5*3600000));
   const year = yearOf(now);
   const last = stored.year ?? LAST_MANUAL_YEAR;
-  if (last >= year) return stored;
+  if (last >= year) {
+    // Upgrade the active snapshot once, without replaying logs or changing past XP.
+    const normalized = mergeGoalEdits(stored, stored);
+    if (JSON.stringify(normalized) !== JSON.stringify(stored)) {
+      db.prepare('UPDATE settings SET yearlyGoals=? WHERE userId=?').run(JSON.stringify(normalized), userId);
+    }
+    return normalized;
+  }
 
   const settings = {masterPageConfig: JSON.parse(row?.masterPageConfig || '{}')} as Settings;
   const entries = db.prepare(`
@@ -41,7 +48,7 @@ export function rollYearlyGoals(db: Db, userId: string, zone: string, now = new 
 
   const {history = {}, year: previous, ...original} = stored;
   let goals: GoalTargets = original;
-  const target = (n=0) => Math.max(0, Math.round(n*90)/100);
+  const target = (n=0) => Math.max(0, Math.ceil(Number((n * 0.9).toFixed(9))));
   for (let source=last; source<year; source++) {
     history[source] = goals;
     const sum = totals.get(source);
@@ -62,7 +69,7 @@ export function mergeGoalEdits(stored: YearlyGoals, edits?: YearlyGoals) {
   const next = {...stored};
   for (const key of [...MEDIA_TYPES,'Total'] as const) {
     const value = edits[key];
-    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) next[key] = value;
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) next[key] = Math.ceil(value);
   }
   return next;
 }
