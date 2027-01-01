@@ -42,3 +42,18 @@ test('one explicit click never rewrites existing parts', async () => {
   await generateMissingRecapParts(getMissingRecapParts(deepDive, wrapped, true), handlers);
   assert.deepEqual(generated, []);
 });
+
+test('achievements run last and receive the freshly saved Wrapped', async () => {
+  const events: string[] = [];
+  await generateMissingRecapParts(['deep-dive', 'wrapped'], {
+    deepDive: async () => {
+      events.push('deep-dive');
+      return async story => {
+        assert.equal(story, wrapped);
+        events.push('achievements');
+      };
+    },
+    wrapped: async () => { events.push('wrapped'); return wrapped; },
+  });
+  assert.deepEqual(events, ['deep-dive', 'wrapped', 'achievements']);
+});

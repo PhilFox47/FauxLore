@@ -18,10 +18,14 @@ export function getMissingRecapParts(
 }
 
 /** Called only by the explicit Generate Recap click handler, never on mount. */
-export async function generateMissingRecapParts(
+export async function generateMissingRecapParts<T>(
   parts: readonly MissingRecapPart[],
-  handlers: { deepDive: () => Promise<void>; wrapped: () => Promise<void> },
+  handlers: {
+    deepDive: () => Promise<void | ((story?: T) => Promise<void>)>;
+    wrapped: () => Promise<T>;
+  },
 ): Promise<void> {
-  if (parts.includes('deep-dive')) await handlers.deepDive();
-  if (parts.includes('wrapped')) await handlers.wrapped();
+  const finish = parts.includes('deep-dive') ? await handlers.deepDive() : undefined;
+  const story = parts.includes('wrapped') ? await handlers.wrapped() : undefined;
+  if (finish) await finish(story);
 }

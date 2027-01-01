@@ -38,7 +38,6 @@ import { generateStructuredRecap, planRecapEditorial } from '../services/recapAi
 import type { StructuredRecap } from '../services/recapAi';
 import { generateRecapAchievements } from '../services/achievementAi';
 import { AchievementCard } from '../components/AchievementCard';
-import { AchievementReveal } from '../components/AchievementReveal';
 import { StoryMode } from '../components/StoryMode';
 import { buildWrappedEvidence } from '../lib/wrappedEvidence';
 import { analyzeMediaFocus, focusEditorialCalibration } from '../lib/periodFocus';
@@ -48,7 +47,6 @@ import { importantPeopleNarrativeBrief } from '../lib/importantPeople';
 import { generateWrappedVisualCompositions } from '../services/wrappedVisualDirector';
 import { shouldHoldWrappedForArtwork } from '../lib/wrappedSceneArt';
 import type { WrappedStory } from '../services/wrappedAi';
-import type { AchievementDraft } from '../lib/generatedAchievements';
 import { DatabaseService } from '../services/db';
 import { groupLogsIntoSessions } from '../lib/sessions';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell, PieChart, Pie, Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis, AreaChart, Area, Legend } from 'recharts';
@@ -148,7 +146,6 @@ export function Recaps() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isForgingAchievement, setIsForgingAchievement] = useState(false);
   const [freshlyUnlocked, setFreshlyUnlocked] = useState<string | null>(null);
-  const [revealedAchievements, setRevealedAchievements] = useState<AchievementDraft[]>([]);
 
   const validLogs = useMemo(() => logs.filter(log => !log.isHistoric && !log.timestamp.startsWith('1970-01-01')), [logs]);
 
@@ -648,6 +645,7 @@ export function Recaps() {
       const saved = await DatabaseService.saveWrappedStory(timeframe, timeId, requestId, generated);
       setWrappedStories(prev => ({ ...prev, [key]: saved }));
       setWrappedLoaded(prev => new Set(prev).add(key));
+      return saved;
     } catch (e: any) {
       setWrappedErrors(prev => ({ ...prev, [key]: e?.message || 'Wrapped generation failed.' }));
       toast.error('Wrapped Story Director: ' + (e?.message || e));
@@ -663,7 +661,7 @@ export function Recaps() {
     if (wrappedGenerationRef.current || !activeLogs.length || !canUseAi || activity?.frozen) return;
     try {
       const manualIntentId = await DatabaseService.requestWrappedManualIntent(timeframe, timeId);
-      await generateWrapped(manualIntentId);
+      return await generateWrapped(manualIntentId);
     } catch (error: any) {
       toast.error('Could not authorize Wrapped generation: ' + (error?.message || String(error)));
     }
@@ -675,7 +673,7 @@ export function Recaps() {
     [achievements, timeframe, timeId]
   );
 
-  const forgeAchievements = async (recap: StructuredRecap, evidence: string, generationId: string | null) => {
+  const forgeAchievements = async (recap: StructuredRecap, evidence: string, generationId: string | null, storyForAwards = wrapped) => {
     if (!settings) throw new Error('Missing AI settings');
     setIsForgingAchievement(true);
     try {
@@ -683,14 +681,13 @@ export function Recaps() {
         apiKey: settings.nanoGptApiKey || '',
         model: creativeModel(settings),
         timeframe, timeId, recap,
-        wrapped, // When already available, these main story beats are souvenirs too.
+        wrapped: storyForAwards,
         context: evidence,
         previous: achievements,
       });
       await DatabaseService.saveGeneratedAchievements({ timeframe, timeId, generationId, achievements: drafts });
       await refreshAchievements();
       setFreshlyUnlocked(timeframe + ':' + timeId);
-      setRevealedAchievements(drafts);
     } finally {
       setIsForgingAchievement(false);
     }
@@ -747,7 +744,7 @@ export function Recaps() {
   const handlePrevious = () => setOffsetOffset(p => p + 1);
   const handleNext = () => setOffsetOffset(p => Math.max(1, p - 1));
 
-  const handleGenerateAI = async () => {
+  const generateDeepDive = async () => {
     if (activity?.frozen) {
       toast.error(`Paused after ${activity.inactivityDays} days without a log. Log some progress and recaps resume.`);
       return;
@@ -1123,12 +1120,13 @@ ${wrappedContext || 'No background material.'}
           } : null
         }
       });
-      // A separate AI pass. Failure does not undo the successfully saved recap.
-      try {
-        await forgeAchievements(recap, promptContext, generationId);
-      } catch (achievementError: any) {
-        toast.error('Recap saved, but achievements failed: ' + (achievementError?.message || String(achievementError)));
-      }
+      return async (newStory?: WrappedStory | null) => {
+        try {
+          await forgeAchievements(recap, promptContext, generationId, newStory ?? wrapped);
+        } catch (achievementError: any) {
+          toast.error('Recap saved, but achievements failed: ' + (achievementError?.message || String(achievementError)));
+        }
+      };
     } catch (e: any) {
       toast.error("Failed to generate AI Recap: " + e.message);
     } finally {
@@ -1148,7 +1146,7 @@ ${wrappedContext || 'No background material.'}
     setManualGeneratingKey(wrappedKey);
     try {
       await generateMissingRecapParts(missing, {
-        deepDive: handleGenerateAI,
+        deepDive: generateDeepDive,
         wrapped: requestManualWrapped,
       });
     } finally {
@@ -2684,7 +2682,6 @@ ${wrappedContext || 'No background material.'}
 
   return (
     <div className="flex flex-col h-full max-h-full overflow-hidden w-full bg-[#080809]">
-      <AchievementReveal achievements={revealedAchievements} onClose={() => setRevealedAchievements([])} />
       <div className="flex-shrink-0 p-4 md:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/5 bg-zinc-950/80 sticky top-0 z-10 backdrop-blur-xl">
         <div className="flex items-center gap-4">
           <div className={`p-2.5 rounded-xl ${theme.bg} border ${theme.border}`}>
@@ -2823,6 +2820,7 @@ ${wrappedContext || 'No background material.'}
                              <StoryMode key={wrappedKey + ':' + (wrapped.generatedAt || '')}
                                scenes={storyScenes} timeframe={timeframe} timeId={timeId}
                                achievements={periodAchievements}
+                               pending={manualGeneratingKey === wrappedKey || isForgingAchievement}
                                coverArtUrl={wrapped.coverArtUrl} coverArtStatus={wrapped.coverArtStatus}
                                sceneArt={wrapped.sceneArt} sceneArtStatus={wrapped.sceneArtStatus}
                                onDeepDive={() => setViewMode('deep')} />
@@ -2923,7 +2921,7 @@ ${wrappedContext || 'No background material.'}
                          </div>
                          {currentRecap && (
                            <button
-                             onClick={() => void handleGenerateAI()}
+                             onClick={() => void generateMissingRecapParts(['deep-dive'], { deepDive: generateDeepDive, wrapped: requestManualWrapped })}
                              disabled={isGenerating || !!manualGeneratingKey || !!activity?.frozen}
                              className="bg-white text-black hover:bg-zinc-200 px-8 py-4 rounded-2xl text-sm font-black transition-all flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed transform hover:scale-105 active:scale-95 shadow-2xl shadow-white/5 whitespace-nowrap"
                            >

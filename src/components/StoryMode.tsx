@@ -40,8 +40,8 @@ function StorySlide({ scene, number, total, onDeepDive, coverArtUrl, sceneArtUrl
     number={number} total={total} onDeepDive={onDeepDive} />;
 }
 
-function AchievementFinale({ achievements, onDeepDive, imageUrl }: {
-  achievements: GeneratedAchievement[]; onDeepDive: () => void; imageUrl?: string;
+function AchievementFinale({ pending, achievements, onDeepDive, imageUrl }: {
+  pending?: boolean; achievements: GeneratedAchievement[]; onDeepDive: () => void; imageUrl?: string;
 }) {
   return <motion.section key="achievement-finale" initial={{ opacity: 0, y: 25 }} animate={{ opacity: 1, y: 0 }}
     exit={{ opacity: 0, y: -20 }} transition={{ duration: .4 }}
@@ -57,10 +57,10 @@ function AchievementFinale({ achievements, onDeepDive, imageUrl }: {
       </div>
       <div className="space-y-3">
         <h2 className="text-5xl sm:text-6xl lg:text-7xl font-black tracking-[-.06em] leading-[1.04] text-white">
-          {achievements.length ? 'Achievements Unlocked.' : 'The System Is Silent.'}
+          {pending && !achievements.length ? 'Forging achievements…' : achievements.length ? 'Achievements Unlocked.' : 'The System Is Silent.'}
         </h2>
         <p className="text-zinc-300 max-w-2xl text-lg">
-          {achievements.length
+          {pending && !achievements.length ? 'Your achievements will appear here automatically.' : achievements.length
             ? 'You have reached the end of this Wrapped. The dungeon has reviewed your actions. Its verdict is, unfortunately, binding.'
             : 'No dungeon achievements were recorded for this period. Even the bureaucracy needs evidence.'}
         </p>
@@ -81,10 +81,11 @@ function AchievementFinale({ achievements, onDeepDive, imageUrl }: {
 }
 
 /** An AI-directed scene sequence with an independently persisted achievement epilogue. */
-export function StoryMode({ scenes, timeframe, timeId, achievements = [], onDeepDive, coverArtUrl, coverArtStatus, sceneArt = {}, sceneArtStatus }: {
+export function StoryMode({ scenes, timeframe, timeId, pending, achievements = [], onDeepDive, coverArtUrl, coverArtStatus, sceneArt = {}, sceneArtStatus }: {
   scenes: StoryScene[];
   timeframe: 'week' | 'month' | 'year';
   timeId: string;
+  pending?: boolean;
   achievements?: GeneratedAchievement[];
   coverArtUrl?: string | null;
   coverArtStatus?: 'pending' | 'generating' | 'done' | 'failed' | null;
@@ -159,7 +160,7 @@ export function StoryMode({ scenes, timeframe, timeId, achievements = [], onDeep
       <AnimatePresence mode="wait">
         {current ? <StorySlide key={current.id} scene={current} number={index + 1} total={total}
           onDeepDive={onDeepDive} coverArtUrl={coverArtUrl} sceneArtUrl={sceneArt[current.id]} /> :
-          <AchievementFinale key="finale" achievements={achievements} onDeepDive={onDeepDive}
+          <AchievementFinale key="finale" pending={pending} achievements={achievements} onDeepDive={onDeepDive}
             imageUrl={sceneArt['achievement-finale']} />}
       </AnimatePresence>
     </div>
